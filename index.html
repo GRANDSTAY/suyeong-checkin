@@ -84,7 +84,7 @@ const I18N = {
 };
 let lang = "ko";
 let currentGuest = null;
-let completed = false;
+let keyInfoShown = false;
 let lastState = null; // {kind:'found'|'done', room, nights, checkout, already}
 
 function jsonp(params) {
@@ -107,7 +107,7 @@ function applyLang() {
   document.getElementById("t-name").textContent = t.name;
   document.getElementById("t-code").textContent = t.code;
   document.getElementById("lookup").textContent = t.lookup;
-  document.getElementById("t-note").innerHTML = completed ? t.keyInfo : t.note;
+  document.getElementById("t-note").innerHTML = keyInfoShown ? t.keyInfo : t.note;
   document.getElementById("t-directions").innerHTML = t.directions;
   document.querySelectorAll(".lang button").forEach(b => b.classList.toggle("on", b.dataset.lang === lang));
   renderResult();
@@ -159,6 +159,8 @@ document.getElementById("lookup").addEventListener("click", async () => {
     if (!res || !res.ok || !res.found) { box.innerHTML = '<div class="err">' + t.err + '</div>'; return; }
     currentGuest = { name: name, code: code, room: res.room, nights: res.nights, checkout: res.checkout };
     lastState = { kind: "found", room: res.room, nights: res.nights, checkout: res.checkout };
+    keyInfoShown = true;
+    document.getElementById("t-note").innerHTML = I18N[lang].keyInfo;
     renderResult();
   } catch (e) {
     box.innerHTML = '<div class="err">' + t.netErr + '</div>';
@@ -179,7 +181,7 @@ async function onComplete() {
     const res = await jsonp({ action: "checkin", name: currentGuest.name, code: currentGuest.code });
     if (!res || !res.ok || !res.found) { box.innerHTML = '<div class="err">' + t.err + '</div>'; return; }
     lastState = { kind: "done", room: res.room, nights: res.nights, checkout: res.checkout, already: res.already };
-    completed = true;
+    keyInfoShown = true;
     document.getElementById("t-note").innerHTML = I18N[lang].keyInfo;
     renderResult();
   } catch (e) {
