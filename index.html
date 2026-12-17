@@ -20,12 +20,12 @@
   .btn:disabled { opacity: .55; cursor: default; }
   .card { background: #fff; border-radius: 14px; padding: 20px; margin-top: 20px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
   .room { font-size: 34px; font-weight: 800; text-align: center; margin: 6px 0; }
-  .info { text-align: center; color: #444; line-height: 1.7; }
+  .info { text-align: center; color: #444; line-height: 1.7; word-break: keep-all; overflow-wrap: break-word; }
   .done { font-size: 20px; font-weight: 800; text-align: center; color: #1a7a4c; margin: 8px 0; }
   .err { background: #fdecea; color: #8f1d1d; border-radius: 10px; padding: 14px; margin-top: 20px; line-height: 1.6; }
-  .note { text-align: center; color: #333; font-size: 15px; margin-top: 24px; line-height: 1.8; background: #fff; border: 1px solid #ddd5c2; border-radius: 12px; padding: 16px 14px; box-shadow: 0 1px 6px rgba(0,0,0,.06); }
+  .note { text-align: center; color: #333; font-size: 15px; margin-top: 24px; line-height: 1.8; background: #fff; border: 1px solid #ddd5c2; border-radius: 12px; padding: 16px 14px; box-shadow: 0 1px 6px rgba(0,0,0,.06); word-break: keep-all; overflow-wrap: break-word; }
   .note a { color: #fff; background: #2563eb; text-decoration: none; border-radius: 20px; padding: 5px 14px; white-space: nowrap; font-weight: 700; }
-  .directions { text-align: center; color: #333; font-size: 14px; margin-top: 12px; line-height: 1.8; background: #fff; border: 1px solid #ddd5c2; border-radius: 12px; padding: 14px; box-shadow: 0 1px 6px rgba(0,0,0,.06); }
+  .directions { text-align: center; color: #333; font-size: 14px; margin-top: 12px; line-height: 1.8; background: #fff; border: 1px solid #ddd5c2; border-radius: 12px; padding: 14px; box-shadow: 0 1px 6px rgba(0,0,0,.06); word-break: keep-all; overflow-wrap: break-word; }
   .directions a { color: #fff; background: #03c75a; text-decoration: none; border-radius: 20px; padding: 5px 14px; white-space: nowrap; font-weight: 700; display: inline-block; margin-top: 4px; }
 </style>
 </head>
@@ -61,7 +61,7 @@ const I18N = {
         err: "일치하는 예약이 없습니다.<br>이름과 예약번호 끝 6자리를 다시 확인해주세요.",
         netErr: "연결에 문제가 있습니다.<br>잠시 뒤 다시 시도해주세요.",
         note: "<b>예약하신 이름과 똑같이 입력해주세요.</b><br>(영문 예약은 영문으로)<br>문의: 010-4887-1096 <a href=\"tel:01048871096\">📞 전화걸기</a>",
-        keyInfo: "객실키와 각종 비품들은 객실 안 TV 선반 위에 있습니다.<br>야간에는 무인으로 운영되기 때문에 문의사항이 있을 경우<br>010-4887-1096 <a href=\"tel:01048871096\">📞 전화걸기</a>",
+        keyInfo: "객실키와 각종 비품들은<br>객실 안 TV 선반 위에 있습니다.<br>야간에는 무인으로 운영되기 때문에<br>문의사항이 있을 경우<br>010-4887-1096 <a href=\"tel:01048871096\">📞 전화걸기</a>",
         directions: "오시는 길: 부산 수영구 수영로 706-5 그랜드모텔<br>(수영역 5번 출구 도보 1분)<br><a href=\"https://naver.me/xy7iQdte\" target=\"_blank\" rel=\"noopener\">🗺️ 네이버지도</a>", empty: "이름과 예약번호 끝 6자리를 모두 입력해주세요." },
   en: { sub: "Self Check-in", name: "Name", code: "Last 6 digits of reservation number", lookup: "Find my room",
         roomIs: "Your room is confirmed", roomPre: "Room ", roomSuf: "", nights: "night(s)", checkout: "Check-out", checkin: "Check-in 18:00 · Check-out 13:00",
@@ -70,7 +70,7 @@ const I18N = {
         err: "No matching reservation found.<br>Please check your name and the last 6 digits of your reservation number.",
         netErr: "Connection problem.<br>Please try again in a moment.",
         note: "<b>Please enter the name exactly as on your reservation.</b><br>(English reservations: in English)<br>Questions: 010-4887-1096 <a href=\"tel:01048871096\">📞 Call</a>",
-        keyInfo: "Your room key and supplies are on the TV shelf inside your room.<br>The motel is unmanned at night, so please call us if you need anything.<br>010-4887-1096 <a href=\"tel:01048871096\">📞 Call</a>",
+        keyInfo: "Your room key and supplies are<br>on the TV shelf inside your room.<br>The motel is unmanned at night,<br>so please call us if you need anything.<br>010-4887-1096 <a href=\"tel:01048871096\">📞 Call</a>",
         directions: "How to get here: Grand Motel, 706-5 Suyeong-ro, Suyeong-gu, Busan<br>(1 min on foot from Suyeong Station, Exit 5)<br><a href=\"https://naver.me/xy7iQdte\" target=\"_blank\" rel=\"noopener\">🗺️ Naver Map</a>", empty: "Please enter both your name and the last 6 digits of your reservation number." },
   zh: { sub: "自助入住", name: "姓名", code: "预订号后6位", lookup: "查询我的房间",
         roomIs: "已确认您的房间", roomPre: "", roomSuf: "号房", nights: "晚", checkout: "退房", checkin: "入住 18:00 · 退房 13:00",
@@ -79,7 +79,7 @@ const I18N = {
         err: "没有找到匹配的预订。<br>请重新确认姓名和预订号后6位。",
         netErr: "连接出现问题。<br>请稍后再试。",
         note: "<b>请按预订时的姓名输入。</b><br>（英文预订请用英文）<br>咨询：010-4887-1096 <a href=\"tel:01048871096\">📞 致电</a>",
-        keyInfo: "房门钥匙和各种备品都在客房内的电视架上。<br>夜间无人值守，如有疑问请致电。<br>010-4887-1096 <a href=\"tel:01048871096\">📞 致电</a>",
+        keyInfo: "房门钥匙和各种备品都在<br>客房内的电视架上。<br>夜间无人值守，<br>如有疑问请致电。<br>010-4887-1096 <a href=\"tel:01048871096\">📞 致电</a>",
         directions: "交通指南：釜山水营区水营路706-5 Grand Motel<br>（水营站5号出口步行1分钟）<br><a href=\"https://naver.me/xy7iQdte\" target=\"_blank\" rel=\"noopener\">🗺️ Naver地图</a>", empty: "请输入姓名和预订号后6位。" },
 };
 let lang = "ko";
