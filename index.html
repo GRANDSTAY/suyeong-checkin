@@ -17,9 +17,11 @@
   input { width: 100%; padding: 14px; font-size: 17px; border: 1px solid #ccc; border-radius: 10px; background: #fff; }
   .btn { width: 100%; padding: 15px; margin-top: 20px; font-size: 17px; font-weight: 700; color: #fff; background: #1a7a4c; border: none; border-radius: 10px; cursor: pointer; }
   .btn.secondary { background: #2563eb; }
+  .btn:disabled { opacity: .55; cursor: default; }
   .card { background: #fff; border-radius: 14px; padding: 20px; margin-top: 20px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
   .room { font-size: 34px; font-weight: 800; text-align: center; margin: 6px 0; }
   .info { text-align: center; color: #444; line-height: 1.7; }
+  .done { font-size: 20px; font-weight: 800; text-align: center; color: #1a7a4c; margin: 8px 0; }
   .err { background: #fdecea; color: #8f1d1d; border-radius: 10px; padding: 14px; margin-top: 20px; line-height: 1.6; }
   .note { text-align: center; color: #888; font-size: 13px; margin-top: 24px; line-height: 1.6; }
 </style>
@@ -42,46 +44,51 @@
   <p class="note" id="t-note">열쇠 안내는 곧 추가됩니다.</p>
 </div>
 <script>
-// ============================================================
-// 명단은 여기에 암호화(해시)된 형태로만 들어간다.
-// 손님 이름과 예약번호는 이 파일 어디에도 평문으로 없다.
-// 명단이 바뀌면 이 ENTRIES 부분만 새로 만든다.
-// 오늘 명단(2026-12-17 19:50 확인): 윤석훈 303호 1박 퇴실 12월 18일,
-// BAN/SIEUN 403호 3박 퇴실 12월 20일
-// (최인성 406호는 명단에서 빠져서 제외했다.)
-// ============================================================
-const ENTRIES = [
-  { hash: "5c7488a6184c26d38f21ab0c66cf4210891fe27a0a8f4c1d15c3e2770b97cf23", room: 303, nights: 1, checkout: "12월 18일" },
-  { hash: "5db37b1c133e48de026c2b3c4c47111108e497c5460bc5303bb534c5d188892f", room: 403, nights: 3, checkout: "12월 20일" },
-  { hash: "10ea27aa7cbb01f4a8e135d7be9c5bfbec81dc8fdd872d48c3896813cf6b6964", room: 403, nights: 3, checkout: "12월 20일" },
-];
-// 체크인 완료 기록 설문 주소 (미리 채우지 않은 평범한 주소)
-const FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSe3nA_WSlSNXslY4Iwi64gM8tg6-eBrSeOVC2FtoEYuoQ2TQg/viewform";
+// 셀프 체크인 백엔드 (Google Apps Script 웹앱).
+// 명단은 구글 시트에서 바로 읽는다. 이 파일에는 손님 명단이 들어 있지 않다.
+// 완료를 누르면 백엔드에 체크인 기록이 저장되고 관리자 페이지에 실시간으로 보인다.
+const API_BASE = "https://script.google.com/macros/s/AKfycbyUGJj15jb-2li3selDxjb99P9rfeusnENI_fgvDFK5NqJJ9xYKdkEqlfVDTvmlkiLz/exec";
 
 const I18N = {
   ko: { sub: "셀프 체크인", name: "이름", code: "예약번호 끝 6자리", lookup: "내 객실 확인",
         roomIs: "객실이 확인되었습니다", nights: "박", checkout: "퇴실", checkin: "체크인 18:00 · 퇴실 13:00",
-        done: "체크인 완료", formNote: "설문이 열리면 이름·객실·예약번호를 입력하고 제출을 눌러주세요.",
+        done: "체크인 완료", checking: "확인 중...", saving: "저장 중...",
+        doneOk: "체크인 완료되었습니다", doneAlready: "이미 체크인되었습니다",
         err: "일치하는 예약이 없습니다.<br>이름과 예약번호 끝 6자리를 다시 확인해주세요.",
+        netErr: "연결에 문제가 있습니다.<br>잠시 뒤 다시 시도해주세요.",
         note: "열쇠 안내는 곧 추가됩니다.", empty: "이름과 예약번호 끝 6자리를 모두 입력해주세요." },
   en: { sub: "Self Check-in", name: "Name", code: "Last 6 digits of reservation number", lookup: "Find my room",
         roomIs: "Your room is confirmed", nights: "night(s)", checkout: "Check-out", checkin: "Check-in 18:00 · Check-out 13:00",
-        done: "Check-in complete", formNote: "When the form opens, enter your name, room and reservation number, then press Submit.",
+        done: "Check-in complete", checking: "Checking...", saving: "Saving...",
+        doneOk: "Check-in complete", doneAlready: "Already checked in",
         err: "No matching reservation found.<br>Please check your name and the last 6 digits of your reservation number.",
+        netErr: "Connection problem.<br>Please try again in a moment.",
         note: "Key information will be added soon.", empty: "Please enter both your name and the last 6 digits of your reservation number." },
   zh: { sub: "自助入住", name: "姓名", code: "预订号后6位", lookup: "查询我的房间",
         roomIs: "已确认您的房间", nights: "晚", checkout: "退房", checkin: "入住 18:00 · 退房 13:00",
-        done: "完成入住", formNote: "表单打开后，请输入姓名、房间号和预订号，然后点击提交。",
+        done: "完成入住", checking: "查询中...", saving: "保存中...",
+        doneOk: "入住完成", doneAlready: "已完成入住",
         err: "没有找到匹配的预订。<br>请重新确认姓名和预订号后6位。",
+        netErr: "连接出现问题。<br>请稍后再试。",
         note: "钥匙信息即将补充。", empty: "请输入姓名和预订号后6位。" },
 };
 let lang = "ko";
+let currentGuest = null;
 
-function norm(s) { return (s || "").toLowerCase().replace(/[\s\/\-,.]/g, ""); }
-async function sha256hex(text) {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+function jsonp(params) {
+  return new Promise((resolve, reject) => {
+    const cb = "cb" + Date.now() + Math.floor(Math.random() * 1000000);
+    const q = new URLSearchParams(params);
+    q.set("callback", cb);
+    const s = document.createElement("script");
+    const timer = setTimeout(() => { if (window[cb]) { delete window[cb]; s.remove(); reject(new Error("timeout")); } }, 15000);
+    window[cb] = d => { clearTimeout(timer); delete window[cb]; s.remove(); resolve(d); };
+    s.onerror = () => { clearTimeout(timer); delete window[cb]; s.remove(); reject(new Error("network")); };
+    s.src = API_BASE + "?" + q.toString();
+    document.head.appendChild(s);
+  });
 }
+
 function applyLang() {
   const t = I18N[lang];
   document.getElementById("t-sub").textContent = t.sub;
@@ -98,20 +105,47 @@ document.getElementById("lookup").addEventListener("click", async () => {
   const name = document.getElementById("name").value.trim();
   const code = document.getElementById("code").value.trim();
   const box = document.getElementById("result");
+  const btn = document.getElementById("lookup");
   if (!name || !code) { box.innerHTML = '<div class="err">' + t.empty + '</div>'; return; }
-  // 이름은 대소문자·띄어쓰기·슬래시·하이픈 무시, 성·이름 순서 바뀜도 인정한다.
-  // (해시는 두 가지 순서로 저장돼 있다.)
-  const hash = await sha256hex(norm(name) + "|" + code);
-  const guest = ENTRIES.find(e => e.hash === hash);
-  if (!guest) { box.innerHTML = '<div class="err">' + t.err + '</div>'; return; }
-  box.innerHTML =
-    '<div class="card"><div class="info">' + t.roomIs + '</div>' +
-    '<div class="room">' + guest.room + '호</div>' +
-    '<div class="info">' + guest.nights + ' ' + t.nights + ' · ' + t.checkout + ' ' + guest.checkout + ' 13:00<br>' + t.checkin + '</div>' +
-    '<button class="btn secondary" id="doneBtn" type="button">' + t.done + '</button>' +
-    '<p class="note">' + t.formNote + '</p></div>';
-  document.getElementById("doneBtn").addEventListener("click", () => window.open(FORM_URL, "_blank"));
+  btn.disabled = true;
+  btn.textContent = t.checking;
+  try {
+    const res = await jsonp({ action: "lookup", name: name, code: code });
+    if (!res || !res.ok || !res.found) { box.innerHTML = '<div class="err">' + t.err + '</div>'; return; }
+    currentGuest = { name: name, code: code, room: res.room, nights: res.nights, checkout: res.checkout };
+    box.innerHTML =
+      '<div class="card"><div class="info">' + t.roomIs + '</div>' +
+      '<div class="room">' + res.room + '호</div>' +
+      '<div class="info">' + res.nights + ' ' + t.nights + ' · ' + t.checkout + ' ' + res.checkout + ' 13:00<br>' + t.checkin + '</div>' +
+      '<button class="btn secondary" id="doneBtn" type="button">' + t.done + '</button></div>';
+    document.getElementById("doneBtn").addEventListener("click", onComplete);
+  } catch (e) {
+    box.innerHTML = '<div class="err">' + t.netErr + '</div>';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = I18N[lang].lookup;
+  }
 });
+
+async function onComplete() {
+  const t = I18N[lang];
+  const box = document.getElementById("result");
+  const btn = document.getElementById("doneBtn");
+  if (!currentGuest) return;
+  btn.disabled = true;
+  btn.textContent = t.saving;
+  try {
+    const res = await jsonp({ action: "checkin", name: currentGuest.name, code: currentGuest.code });
+    if (!res || !res.ok || !res.found) { box.innerHTML = '<div class="err">' + t.err + '</div>'; return; }
+    const msg = res.already ? t.doneAlready : t.doneOk;
+    box.innerHTML =
+      '<div class="card"><div class="done">' + msg + '</div>' +
+      '<div class="room">' + res.room + '호</div>' +
+      '<div class="info">' + res.nights + ' ' + t.nights + ' · ' + t.checkout + ' ' + res.checkout + ' 13:00<br>' + t.checkin + '</div></div>';
+  } catch (e) {
+    box.innerHTML = '<div class="err">' + t.netErr + '</div>';
+  }
+}
 applyLang();
 </script>
 </body>
