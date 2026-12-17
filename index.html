@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>수영그랜드모텔 셀프 체크인</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", "Noto Sans KR", sans-serif; background: #f4f1ea; color: #222; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 28px 20px 40px; }
+  h1 { font-size: 24px; margin: 0; text-align: center; }
+  .sub { text-align: center; color: #666; margin: 6px 0 20px; }
+  .lang { display: flex; gap: 8px; justify-content: center; margin-bottom: 20px; }
+  .lang button { padding: 8px 14px; border: 1px solid #ccc; background: #fff; border-radius: 20px; cursor: pointer; font-size: 14px; }
+  .lang button.on { background: #222; color: #fff; border-color: #222; }
+  label { display: block; font-size: 14px; margin: 14px 0 6px; font-weight: 600; }
+  input { width: 100%; padding: 14px; font-size: 17px; border: 1px solid #ccc; border-radius: 10px; background: #fff; }
+  .btn { width: 100%; padding: 15px; margin-top: 20px; font-size: 17px; font-weight: 700; color: #fff; background: #1a7a4c; border: none; border-radius: 10px; cursor: pointer; }
+  .btn.secondary { background: #2563eb; }
+  .card { background: #fff; border-radius: 14px; padding: 20px; margin-top: 20px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+  .room { font-size: 34px; font-weight: 800; text-align: center; margin: 6px 0; }
+  .info { text-align: center; color: #444; line-height: 1.7; }
+  .err { background: #fdecea; color: #8f1d1d; border-radius: 10px; padding: 14px; margin-top: 20px; line-height: 1.6; }
+  .note { text-align: center; color: #888; font-size: 13px; margin-top: 24px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>수영그랜드모텔</h1>
+  <p class="sub" id="t-sub">셀프 체크인</p>
+  <div class="lang">
+    <button type="button" data-lang="ko" class="on">한국어</button>
+    <button type="button" data-lang="en">English</button>
+    <button type="button" data-lang="zh">中文</button>
+  </div>
+  <label for="name" id="t-name">이름</label>
+  <input id="name" autocomplete="off" placeholder="예: 윤석훈 / BAN/SIEUN">
+  <label for="code" id="t-code">예약번호 끝 6자리</label>
+  <input id="code" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="예: 210012">
+  <button class="btn" id="lookup" type="button">내 객실 확인</button>
+  <div id="result"></div>
+  <p class="note" id="t-note">열쇠 안내는 곧 추가됩니다.</p>
+</div>
+<script>
+// ============================================================
+// 명단은 여기에 암호화(해시)된 형태로만 들어간다.
+// 손님 이름과 예약번호는 이 파일 어디에도 평문으로 없다.
+// 명단이 바뀌면 이 ENTRIES 부분만 새로 만든다.
+// 오늘 명단(2026-12-17 19:50 확인): 윤석훈 303호 1박 퇴실 12월 18일,
+// BAN/SIEUN 403호 3박 퇴실 12월 20일
+// (최인성 406호는 명단에서 빠져서 제외했다.)
+// ============================================================
+const ENTRIES = [
+  { hash: "5c7488a6184c26d38f21ab0c66cf4210891fe27a0a8f4c1d15c3e2770b97cf23", room: 303, nights: 1, checkout: "12월 18일" },
+  { hash: "5db37b1c133e48de026c2b3c4c47111108e497c5460bc5303bb534c5d188892f", room: 403, nights: 3, checkout: "12월 20일" },
+  { hash: "10ea27aa7cbb01f4a8e135d7be9c5bfbec81dc8fdd872d48c3896813cf6b6964", room: 403, nights: 3, checkout: "12월 20일" },
+];
+// 체크인 완료 기록 설문 주소 (미리 채우지 않은 평범한 주소)
+const FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSe3nA_WSlSNXslY4Iwi64gM8tg6-eBrSeOVC2FtoEYuoQ2TQg/viewform";
+
+const I18N = {
+  ko: { sub: "셀프 체크인", name: "이름", code: "예약번호 끝 6자리", lookup: "내 객실 확인",
+        roomIs: "객실이 확인되었습니다", nights: "박", checkout: "퇴실", checkin: "체크인 18:00 · 퇴실 13:00",
+        done: "체크인 완료", formNote: "설문이 열리면 이름·객실·예약번호를 입력하고 제출을 눌러주세요.",
+        err: "일치하는 예약이 없습니다.<br>이름과 예약번호 끝 6자리를 다시 확인해주세요.",
+        note: "열쇠 안내는 곧 추가됩니다.", empty: "이름과 예약번호 끝 6자리를 모두 입력해주세요." },
+  en: { sub: "Self Check-in", name: "Name", code: "Last 6 digits of reservation number", lookup: "Find my room",
+        roomIs: "Your room is confirmed", nights: "night(s)", checkout: "Check-out", checkin: "Check-in 18:00 · Check-out 13:00",
+        done: "Check-in complete", formNote: "When the form opens, enter your name, room and reservation number, then press Submit.",
+        err: "No matching reservation found.<br>Please check your name and the last 6 digits of your reservation number.",
+        note: "Key information will be added soon.", empty: "Please enter both your name and the last 6 digits of your reservation number." },
+  zh: { sub: "自助入住", name: "姓名", code: "预订号后6位", lookup: "查询我的房间",
+        roomIs: "已确认您的房间", nights: "晚", checkout: "退房", checkin: "入住 18:00 · 退房 13:00",
+        done: "完成入住", formNote: "表单打开后，请输入姓名、房间号和预订号，然后点击提交。",
+        err: "没有找到匹配的预订。<br>请重新确认姓名和预订号后6位。",
+        note: "钥匙信息即将补充。", empty: "请输入姓名和预订号后6位。" },
+};
+let lang = "ko";
+
+function norm(s) { return (s || "").toLowerCase().replace(/[\s\/\-]/g, ""); }
+async function sha256hex(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function applyLang() {
+  const t = I18N[lang];
+  document.getElementById("t-sub").textContent = t.sub;
+  document.getElementById("t-name").textContent = t.name;
+  document.getElementById("t-code").textContent = t.code;
+  document.getElementById("lookup").textContent = t.lookup;
+  document.getElementById("t-note").textContent = t.note;
+  document.querySelectorAll(".lang button").forEach(b => b.classList.toggle("on", b.dataset.lang === lang));
+}
+document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => { lang = b.dataset.lang; applyLang(); }));
+
+document.getElementById("lookup").addEventListener("click", async () => {
+  const t = I18N[lang];
+  const name = document.getElementById("name").value.trim();
+  const code = document.getElementById("code").value.trim();
+  const box = document.getElementById("result");
+  if (!name || !code) { box.innerHTML = '<div class="err">' + t.empty + '</div>'; return; }
+  // 이름은 대소문자·띄어쓰기·슬래시·하이픈 무시, 성·이름 순서 바뀜도 인정한다.
+  // (해시는 두 가지 순서로 저장돼 있다.)
+  const hash = await sha256hex(norm(name) + "|" + code);
+  const guest = ENTRIES.find(e => e.hash === hash);
+  if (!guest) { box.innerHTML = '<div class="err">' + t.err + '</div>'; return; }
+  box.innerHTML =
+    '<div class="card"><div class="info">' + t.roomIs + '</div>' +
+    '<div class="room">' + guest.room + '호</div>' +
+    '<div class="info">' + guest.nights + ' ' + t.nights + ' · ' + t.checkout + ' ' + guest.checkout + ' 13:00<br>' + t.checkin + '</div>' +
+    '<button class="btn secondary" id="doneBtn" type="button">' + t.done + '</button>' +
+    '<p class="note">' + t.formNote + '</p></div>';
+  document.getElementById("doneBtn").addEventListener("click", () => window.open(FORM_URL, "_blank"));
+});
+applyLang();
+</script>
+</body>
+</html>
