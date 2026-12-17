@@ -24,7 +24,7 @@
   .done { font-size: 20px; font-weight: 800; text-align: center; color: #1a7a4c; margin: 8px 0; }
   .err { background: #fdecea; color: #8f1d1d; border-radius: 10px; padding: 14px; margin-top: 20px; line-height: 1.6; }
   .note { text-align: center; color: #888; font-size: 13px; margin-top: 24px; line-height: 1.6; }
-  .note a { color: #2563eb; text-decoration: none; }
+  .note a { color: #2563eb; text-decoration: none; border: 1px solid #2563eb; border-radius: 20px; padding: 2px 10px; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -57,21 +57,21 @@ const I18N = {
         doneOk: "체크인 완료되었습니다", doneAlready: "이미 체크인되었습니다",
         err: "일치하는 예약이 없습니다.<br>이름과 예약번호 끝 6자리를 다시 확인해주세요.",
         netErr: "연결에 문제가 있습니다.<br>잠시 뒤 다시 시도해주세요.",
-        note: "예약하신 이름과 똑같이 입력해주세요. (영문 예약은 영문으로)<br>문의: <a href=\"tel:01048871096\">010-4887-1096</a>", empty: "이름과 예약번호 끝 6자리를 모두 입력해주세요." },
+        note: "예약하신 이름과 똑같이 입력해주세요. (영문 예약은 영문으로)<br>문의: 010-4887-1096 <a href=\"tel:01048871096\">📞 전화걸기</a>", empty: "이름과 예약번호 끝 6자리를 모두 입력해주세요." },
   en: { sub: "Self Check-in", name: "Name", code: "Last 6 digits of reservation number", lookup: "Find my room",
         roomIs: "Your room is confirmed", nights: "night(s)", checkout: "Check-out", checkin: "Check-in 18:00 · Check-out 13:00",
         done: "Check-in complete", checking: "Checking...", saving: "Saving...",
         doneOk: "Check-in complete", doneAlready: "Already checked in",
         err: "No matching reservation found.<br>Please check your name and the last 6 digits of your reservation number.",
         netErr: "Connection problem.<br>Please try again in a moment.",
-        note: "Please enter the name exactly as on your reservation. (English reservations: in English)<br>Questions: <a href=\"tel:01048871096\">010-4887-1096</a>", empty: "Please enter both your name and the last 6 digits of your reservation number." },
+        note: "Please enter the name exactly as on your reservation. (English reservations: in English)<br>Questions: 010-4887-1096 <a href=\"tel:01048871096\">📞 Call</a>", empty: "Please enter both your name and the last 6 digits of your reservation number." },
   zh: { sub: "自助入住", name: "姓名", code: "预订号后6位", lookup: "查询我的房间",
         roomIs: "已确认您的房间", nights: "晚", checkout: "退房", checkin: "入住 18:00 · 退房 13:00",
         done: "完成入住", checking: "查询中...", saving: "保存中...",
         doneOk: "入住完成", doneAlready: "已完成入住",
         err: "没有找到匹配的预订。<br>请重新确认姓名和预订号后6位。",
         netErr: "连接出现问题。<br>请稍后再试。",
-        note: "请按预订时的姓名输入。（英文预订请用英文）<br>咨询：<a href=\"tel:01048871096\">010-4887-1096</a>", empty: "请输入姓名和预订号后6位。" },
+        note: "请按预订时的姓名输入。（英文预订请用英文）<br>咨询：010-4887-1096 <a href=\"tel:01048871096\">📞 致电</a>", empty: "请输入姓名和预订号后6位。" },
 };
 let lang = "ko";
 let currentGuest = null;
