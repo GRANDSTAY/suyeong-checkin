@@ -25,6 +25,8 @@
   .err { background: #fdecea; color: #8f1d1d; border-radius: 10px; padding: 14px; margin-top: 20px; line-height: 1.6; }
   .note { text-align: center; color: #333; font-size: 15px; margin-top: 24px; line-height: 1.8; background: #fff; border: 1px solid #ddd5c2; border-radius: 12px; padding: 16px 14px; box-shadow: 0 1px 6px rgba(0,0,0,.06); }
   .note a { color: #fff; background: #2563eb; text-decoration: none; border-radius: 20px; padding: 5px 14px; white-space: nowrap; font-weight: 700; }
+  .directions { text-align: center; color: #333; font-size: 14px; margin-top: 12px; line-height: 1.8; background: #fff; border: 1px solid #ddd5c2; border-radius: 12px; padding: 14px; box-shadow: 0 1px 6px rgba(0,0,0,.06); }
+  .directions a { color: #fff; background: #03c75a; text-decoration: none; border-radius: 20px; padding: 5px 14px; white-space: nowrap; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -42,7 +44,8 @@
   <input id="code" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="예: 123456">
   <button class="btn" id="lookup" type="button">내 객실 확인</button>
   <div id="result"></div>
-  <p class="note" id="t-note">열쇠 안내는 곧 추가됩니다.</p>
+  <p class="note" id="t-note">예약하신 이름과 똑같이 입력해주세요. (영문 예약은 영문으로)<br>문의: 010-4887-1096 <a href="tel:01048871096">📞 전화걸기</a></p>
+  <p class="directions" id="t-directions"></p>
 </div>
 <script>
 // 셀프 체크인 백엔드 (Google Apps Script 웹앱).
@@ -57,21 +60,24 @@ const I18N = {
         doneOk: "체크인 완료되었습니다", doneAlready: "이미 체크인되었습니다",
         err: "일치하는 예약이 없습니다.<br>이름과 예약번호 끝 6자리를 다시 확인해주세요.",
         netErr: "연결에 문제가 있습니다.<br>잠시 뒤 다시 시도해주세요.",
-        note: "<b>예약하신 이름과 똑같이 입력해주세요. (영문 예약은 영문으로)</b><br>문의: 010-4887-1096 <a href=\"tel:01048871096\">📞 전화걸기</a>", empty: "이름과 예약번호 끝 6자리를 모두 입력해주세요." },
+        note: "<b>예약하신 이름과 똑같이 입력해주세요. (영문 예약은 영문으로)</b><br>문의: 010-4887-1096 <a href=\"tel:01048871096\">📞 전화걸기</a>",
+        directions: "오시는 길: 부산 수영구 수영로 706-5 그랜드모텔 (수영역 5번 출구 도보 1분) <a href=\"https://naver.me/xy7iQdte\" target=\"_blank\" rel=\"noopener\">🗺️ 네이버지도</a>", empty: "이름과 예약번호 끝 6자리를 모두 입력해주세요." },
   en: { sub: "Self Check-in", name: "Name", code: "Last 6 digits of reservation number", lookup: "Find my room",
         roomIs: "Your room is confirmed", nights: "night(s)", checkout: "Check-out", checkin: "Check-in 18:00 · Check-out 13:00",
         done: "Check-in complete", checking: "Checking...", saving: "Saving...",
         doneOk: "Check-in complete", doneAlready: "Already checked in",
         err: "No matching reservation found.<br>Please check your name and the last 6 digits of your reservation number.",
         netErr: "Connection problem.<br>Please try again in a moment.",
-        note: "<b>Please enter the name exactly as on your reservation. (English reservations: in English)</b><br>Questions: 010-4887-1096 <a href=\"tel:01048871096\">📞 Call</a>", empty: "Please enter both your name and the last 6 digits of your reservation number." },
+        note: "<b>Please enter the name exactly as on your reservation. (English reservations: in English)</b><br>Questions: 010-4887-1096 <a href=\"tel:01048871096\">📞 Call</a>",
+        directions: "How to get here: Grand Motel, 706-5 Suyeong-ro, Suyeong-gu, Busan (1 min on foot from Suyeong Station, Exit 5) <a href=\"https://naver.me/xy7iQdte\" target=\"_blank\" rel=\"noopener\">🗺️ Naver Map</a>", empty: "Please enter both your name and the last 6 digits of your reservation number." },
   zh: { sub: "自助入住", name: "姓名", code: "预订号后6位", lookup: "查询我的房间",
         roomIs: "已确认您的房间", nights: "晚", checkout: "退房", checkin: "入住 18:00 · 退房 13:00",
         done: "完成入住", checking: "查询中...", saving: "保存中...",
         doneOk: "入住完成", doneAlready: "已完成入住",
         err: "没有找到匹配的预订。<br>请重新确认姓名和预订号后6位。",
         netErr: "连接出现问题。<br>请稍后再试。",
-        note: "<b>请按预订时的姓名输入。（英文预订请用英文）</b><br>咨询：010-4887-1096 <a href=\"tel:01048871096\">📞 致电</a>", empty: "请输入姓名和预订号后6位。" },
+        note: "<b>请按预订时的姓名输入。（英文预订请用英文）</b><br>咨询：010-4887-1096 <a href=\"tel:01048871096\">📞 致电</a>",
+        directions: "交通指南：釜山水营区水营路706-5 Grand Motel（水营站5号出口步行1分钟） <a href=\"https://naver.me/xy7iQdte\" target=\"_blank\" rel=\"noopener\">🗺️ Naver地图</a>", empty: "请输入姓名和预订号后6位。" },
 };
 let lang = "ko";
 let currentGuest = null;
@@ -97,6 +103,7 @@ function applyLang() {
   document.getElementById("t-code").textContent = t.code;
   document.getElementById("lookup").textContent = t.lookup;
   document.getElementById("t-note").innerHTML = t.note;
+  document.getElementById("t-directions").innerHTML = t.directions;
   document.querySelectorAll(".lang button").forEach(b => b.classList.toggle("on", b.dataset.lang === lang));
 }
 document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => { lang = b.dataset.lang; applyLang(); }));
