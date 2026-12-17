@@ -34,9 +34,9 @@
     <button type="button" data-lang="zh">中文</button>
   </div>
   <label for="name" id="t-name">이름</label>
-  <input id="name" autocomplete="off" placeholder="예: 윤석훈 / BAN/SIEUN">
+  <input id="name" autocomplete="off" placeholder="예: 홍길동 / HONGKILDONG">
   <label for="code" id="t-code">예약번호 끝 6자리</label>
-  <input id="code" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="예: 210012">
+  <input id="code" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="예: 123456">
   <button class="btn" id="lookup" type="button">내 객실 확인</button>
   <div id="result"></div>
   <p class="note" id="t-note">열쇠 안내는 곧 추가됩니다.</p>
@@ -77,7 +77,7 @@ const I18N = {
 };
 let lang = "ko";
 
-function norm(s) { return (s || "").toLowerCase().replace(/[\s\/\-]/g, ""); }
+function norm(s) { return (s || "").toLowerCase().replace(/[\s\/\-,.]/g, ""); }
 async function sha256hex(text) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
