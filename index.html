@@ -55,7 +55,7 @@ const API_BASE = "https://script.google.com/macros/s/AKfycbwh8Wgs-jsjYuLPe-1Abe4
 
 const I18N = {
   ko: { sub: "셀프 체크인", name: "이름", code: "예약번호 끝 6자리", lookup: "내 객실 확인",
-        roomIs: "객실이 확인되었습니다", nights: "박", checkout: "퇴실", checkin: "체크인 18:00 · 퇴실 13:00",
+        roomIs: "객실이 확인되었습니다", roomPre: "", roomSuf: "호", nights: "박", checkout: "퇴실", checkin: "체크인 18:00 · 퇴실 13:00",
         done: "체크인 완료", checking: "확인 중...", saving: "저장 중...",
         doneOk: "체크인 완료되었습니다", doneAlready: "이미 체크인되었습니다",
         err: "일치하는 예약이 없습니다.<br>이름과 예약번호 끝 6자리를 다시 확인해주세요.",
@@ -64,7 +64,7 @@ const I18N = {
         keyInfo: "객실키와 각종 비품들은 객실 안 TV 선반 위에 있습니다.<br>야간에는 무인으로 운영되기 때문에 문의사항이 있을 경우<br>010-4887-1096 <a href=\"tel:01048871096\">📞 전화걸기</a>",
         directions: "오시는 길: 부산 수영구 수영로 706-5 그랜드모텔<br>(수영역 5번 출구 도보 1분)<br><a href=\"https://naver.me/xy7iQdte\" target=\"_blank\" rel=\"noopener\">🗺️ 네이버지도</a>", empty: "이름과 예약번호 끝 6자리를 모두 입력해주세요." },
   en: { sub: "Self Check-in", name: "Name", code: "Last 6 digits of reservation number", lookup: "Find my room",
-        roomIs: "Your room is confirmed", nights: "night(s)", checkout: "Check-out", checkin: "Check-in 18:00 · Check-out 13:00",
+        roomIs: "Your room is confirmed", roomPre: "Room ", roomSuf: "", nights: "night(s)", checkout: "Check-out", checkin: "Check-in 18:00 · Check-out 13:00",
         done: "Check-in complete", checking: "Checking...", saving: "Saving...",
         doneOk: "Check-in complete", doneAlready: "Already checked in",
         err: "No matching reservation found.<br>Please check your name and the last 6 digits of your reservation number.",
@@ -73,7 +73,7 @@ const I18N = {
         keyInfo: "Your room key and supplies are on the TV shelf inside your room.<br>The motel is unmanned at night, so please call us if you need anything.<br>010-4887-1096 <a href=\"tel:01048871096\">📞 Call</a>",
         directions: "How to get here: Grand Motel, 706-5 Suyeong-ro, Suyeong-gu, Busan<br>(1 min on foot from Suyeong Station, Exit 5)<br><a href=\"https://naver.me/xy7iQdte\" target=\"_blank\" rel=\"noopener\">🗺️ Naver Map</a>", empty: "Please enter both your name and the last 6 digits of your reservation number." },
   zh: { sub: "自助入住", name: "姓名", code: "预订号后6位", lookup: "查询我的房间",
-        roomIs: "已确认您的房间", nights: "晚", checkout: "退房", checkin: "入住 18:00 · 退房 13:00",
+        roomIs: "已确认您的房间", roomPre: "", roomSuf: "号房", nights: "晚", checkout: "退房", checkin: "入住 18:00 · 退房 13:00",
         done: "完成入住", checking: "查询中...", saving: "保存中...",
         doneOk: "入住完成", doneAlready: "已完成入住",
         err: "没有找到匹配的预订。<br>请重新确认姓名和预订号后6位。",
@@ -85,6 +85,7 @@ const I18N = {
 let lang = "ko";
 let currentGuest = null;
 let completed = false;
+let lastState = null; // {kind:'found'|'done', room, nights, checkout, already}
 
 function jsonp(params) {
   return new Promise((resolve, reject) => {
@@ -109,8 +110,31 @@ function applyLang() {
   document.getElementById("t-note").innerHTML = completed ? t.keyInfo : t.note;
   document.getElementById("t-directions").innerHTML = t.directions;
   document.querySelectorAll(".lang button").forEach(b => b.classList.toggle("on", b.dataset.lang === lang));
+  renderResult();
 }
 document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => { lang = b.dataset.lang; applyLang(); }));
+
+// 결과 카드를 현재 언어로 그린다. 언어 버튼을 눌러도 결과 카드가 다시 그려진다.
+function renderResult() {
+  const t = I18N[lang];
+  const box = document.getElementById("result");
+  if (!lastState) return;
+  const roomText = t.roomPre + lastState.room + t.roomSuf;
+  if (lastState.kind === "found") {
+    box.innerHTML =
+      '<div class="card"><div class="info">' + t.roomIs + '</div>' +
+      '<div class="room">' + roomText + '</div>' +
+      '<div class="info">' + lastState.nights + ' ' + t.nights + ' · ' + t.checkout + ' ' + lastState.checkout + ' 13:00<br>' + t.checkin + '</div>' +
+      '<button class="btn secondary" id="doneBtn" type="button">' + t.done + '</button></div>';
+    document.getElementById("doneBtn").addEventListener("click", onComplete);
+  } else {
+    const msg = lastState.already ? t.doneAlready : t.doneOk;
+    box.innerHTML =
+      '<div class="card"><div class="done">' + msg + '</div>' +
+      '<div class="room">' + roomText + '</div>' +
+      '<div class="info">' + lastState.nights + ' ' + t.nights + ' · ' + t.checkout + ' ' + lastState.checkout + ' 13:00<br>' + t.checkin + '</div></div>';
+  }
+}
 
 document.getElementById("lookup").addEventListener("click", async () => {
   const t = I18N[lang];
@@ -125,12 +149,8 @@ document.getElementById("lookup").addEventListener("click", async () => {
     const res = await jsonp({ action: "lookup", name: name, code: code });
     if (!res || !res.ok || !res.found) { box.innerHTML = '<div class="err">' + t.err + '</div>'; return; }
     currentGuest = { name: name, code: code, room: res.room, nights: res.nights, checkout: res.checkout };
-    box.innerHTML =
-      '<div class="card"><div class="info">' + t.roomIs + '</div>' +
-      '<div class="room">' + res.room + '호</div>' +
-      '<div class="info">' + res.nights + ' ' + t.nights + ' · ' + t.checkout + ' ' + res.checkout + ' 13:00<br>' + t.checkin + '</div>' +
-      '<button class="btn secondary" id="doneBtn" type="button">' + t.done + '</button></div>';
-    document.getElementById("doneBtn").addEventListener("click", onComplete);
+    lastState = { kind: "found", room: res.room, nights: res.nights, checkout: res.checkout };
+    renderResult();
   } catch (e) {
     box.innerHTML = '<div class="err">' + t.netErr + '</div>';
   } finally {
@@ -149,13 +169,10 @@ async function onComplete() {
   try {
     const res = await jsonp({ action: "checkin", name: currentGuest.name, code: currentGuest.code });
     if (!res || !res.ok || !res.found) { box.innerHTML = '<div class="err">' + t.err + '</div>'; return; }
-    const msg = res.already ? t.doneAlready : t.doneOk;
+    lastState = { kind: "done", room: res.room, nights: res.nights, checkout: res.checkout, already: res.already };
     completed = true;
     document.getElementById("t-note").innerHTML = I18N[lang].keyInfo;
-    box.innerHTML =
-      '<div class="card"><div class="done">' + msg + '</div>' +
-      '<div class="room">' + res.room + '호</div>' +
-      '<div class="info">' + res.nights + ' ' + t.nights + ' · ' + t.checkout + ' ' + res.checkout + ' 13:00<br>' + t.checkin + '</div></div>';
+    renderResult();
   } catch (e) {
     box.innerHTML = '<div class="err">' + t.netErr + '</div>';
   }
