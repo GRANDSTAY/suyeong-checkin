@@ -115,6 +115,15 @@ function applyLang() {
 document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => { lang = b.dataset.lang; applyLang(); }));
 
 // 결과 카드를 현재 언어로 그린다. 언어 버튼을 눌러도 결과 카드가 다시 그려진다.
+const MONTH_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function fmtCheckout(s) {
+  const m = String(s).match(/(\d+)월\s*(\d+)일/);
+  if (!m) return s;
+  const mo = Number(m[1]), d = Number(m[2]);
+  if (lang === "en") return MONTH_EN[mo - 1] + " " + d;
+  if (lang === "zh") return mo + "月" + d + "日";
+  return s;
+}
 function renderResult() {
   const t = I18N[lang];
   const box = document.getElementById("result");
@@ -124,7 +133,7 @@ function renderResult() {
     box.innerHTML =
       '<div class="card"><div class="info">' + t.roomIs + '</div>' +
       '<div class="room">' + roomText + '</div>' +
-      '<div class="info">' + lastState.nights + ' ' + t.nights + ' · ' + t.checkout + ' ' + lastState.checkout + ' 13:00<br>' + t.checkin + '</div>' +
+      '<div class="info">' + lastState.nights + ' ' + t.nights + ' · ' + t.checkout + ' ' + fmtCheckout(lastState.checkout) + ' 13:00<br>' + t.checkin + '</div>' +
       '<button class="btn secondary" id="doneBtn" type="button">' + t.done + '</button></div>';
     document.getElementById("doneBtn").addEventListener("click", onComplete);
   } else {
@@ -132,7 +141,7 @@ function renderResult() {
     box.innerHTML =
       '<div class="card"><div class="done">' + msg + '</div>' +
       '<div class="room">' + roomText + '</div>' +
-      '<div class="info">' + lastState.nights + ' ' + t.nights + ' · ' + t.checkout + ' ' + lastState.checkout + ' 13:00<br>' + t.checkin + '</div></div>';
+      '<div class="info">' + lastState.nights + ' ' + t.nights + ' · ' + t.checkout + ' ' + fmtCheckout(lastState.checkout) + ' 13:00<br>' + t.checkin + '</div></div>';
   }
 }
 
