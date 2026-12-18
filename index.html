@@ -158,7 +158,10 @@ document.getElementById("lookup").addEventListener("click", async () => {
     const res = await jsonp({ action: "lookup", name: name, code: code });
     if (!res || !res.ok || !res.found) { box.innerHTML = '<div class="err">' + t.err + '</div>'; return; }
     currentGuest = { name: name, code: code, room: res.room, nights: res.nights, checkout: res.checkout };
-    lastState = { kind: "found", room: res.room, nights: res.nights, checkout: res.checkout };
+    // 연박자는 첫날 완료했으면 다시 누를 필요가 없다. 조회 시점에 완료 상태로 보여준다.
+    lastState = res.alreadyCompleted
+      ? { kind: "done", room: res.room, nights: res.nights, checkout: res.checkout, already: true }
+      : { kind: "found", room: res.room, nights: res.nights, checkout: res.checkout };
     keyInfoShown = true;
     document.getElementById("t-note").innerHTML = I18N[lang].keyInfo;
     renderResult();
