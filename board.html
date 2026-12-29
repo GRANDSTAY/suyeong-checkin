@@ -397,7 +397,7 @@ function render() {
     if (occupied) {
       used++;
       const outD = d.out ? new Date(d.out + "T00:00:00") : null;
-      if (/([2-9]|\d{2,})박/.test(d.memo || "") || (outD && (outD - today) / 86400000 > 1)) yeonbak++;
+      if (outD && (outD - today) / 86400000 > 1) yeonbak++;
     }
     const unsellable = ["booked", "done", "walkin", "blocked", "dirty"].includes(d.status)
       || /판매금지|미청소|담배냄새/.test(d.memo || "");
@@ -630,12 +630,17 @@ function applyBoard(resp) {
     if (!memo && nights > 1) memo = nights + "박";
     const outText = String(pick(it, ["checkout", "outText"]) || "").trim();
     const outRaw = String(pick(it, ["checkoutDate", "out", "퇴실날짜"]) || "").trim();
-    const out = /^\d{4}-\d{2}-\d{2}/.test(outRaw) ? outRaw.slice(0, 10) : "";
+    let out = /^\d{4}-\d{2}-\d{2}/.test(outRaw) ? outRaw.slice(0, 10) : "";
+    if (!out) {
+      const dm = outRaw.match(/(\d{4})[.\-/ ]+(\d{1,2})[.\-/ ]+(\d{1,2})/) || outText.match(/(\d{1,2})월\s*(\d{1,2})일/);
+      if (dm && dm.length === 4) out = dm[1] + "-" + String(dm[2]).padStart(2, "0") + "-" + String(dm[3]).padStart(2, "0");
+      else if (dm) out = new Date().getFullYear() + "-" + String(dm[1]).padStart(2, "0") + "-" + String(dm[2]).padStart(2, "0");
+    }
     const phone = String(pick(it, ["phone", "tel", "전화", "전화번호"]) || "").trim();
     let doneAt = String(pick(it, ["doneAt", "done", "completedAt", "checkinAt", "체크인시간"]) || "").trim();
     const stateText = String(pick(it, ["status", "state", "상태"]) || "");
     if (!doneAt && /완료/.test(stateText)) doneAt = stateText.replace(/[^0-9:]/g, "") || "완료";
-    next[no] = { name, res, out, outText, memo, phone, doneAt, status: deriveStatus(name, res, memo, doneAt) };
+    next[no] = { name, res, out, outText, memo, phone, doneAt, nights: nights || 0, status: deriveStatus(name, res, memo, doneAt) };
   });
   // 완료 목록: [{room, time}] 형태 (예약번호·이름 대조도 함께)
   const doneList = pick(resp, ["completed", "doneList", "checkins", "완료목록"]);
