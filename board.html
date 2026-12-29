@@ -630,11 +630,20 @@ function applyBoard(resp) {
     if (!memo && nights > 1) memo = nights + "박";
     const outText = String(pick(it, ["checkout", "outText"]) || "").trim();
     const outRaw = String(pick(it, ["checkoutDate", "out", "퇴실날짜"]) || "").trim();
-    let out = /^\d{4}-\d{2}-\d{2}/.test(outRaw) ? outRaw.slice(0, 10) : "";
-    if (!out) {
-      const dm = outRaw.match(/(\d{4})[.\-/ ]+(\d{1,2})[.\-/ ]+(\d{1,2})/) || outText.match(/(\d{1,2})월\s*(\d{1,2})일/);
-      if (dm && dm.length === 4) out = dm[1] + "-" + String(dm[2]).padStart(2, "0") + "-" + String(dm[3]).padStart(2, "0");
-      else if (dm) out = new Date().getFullYear() + "-" + String(dm[1]).padStart(2, "0") + "-" + String(dm[2]).padStart(2, "0");
+    let out = "";
+    const mdm = outText.match(/(\d{1,2})월\s*(\d{1,2})일/);
+    if (/T\d{2}:\d{2}/.test(outRaw)) {
+      const kd = new Date(new Date(outRaw).getTime() + 9 * 3600000);
+      out = kd.toISOString().slice(0, 10);
+    } else if (/^\d{4}-\d{2}-\d{2}$/.test(outRaw)) out = outRaw;
+    else {
+      const dm = outRaw.match(/(\d{4})[.\-/ ]+(\d{1,2})[.\-/ ]+(\d{1,2})/);
+      if (dm) out = dm[1] + "-" + String(dm[2]).padStart(2, "0") + "-" + String(dm[3]).padStart(2, "0");
+      else if (mdm) {
+        let y = new Date().getFullYear();
+        if (new Date().getMonth() === 11 && parseInt(mdm[1], 10) === 1) y++;
+        out = y + "-" + String(mdm[1]).padStart(2, "0") + "-" + String(mdm[2]).padStart(2, "0");
+      }
     }
     const phone = String(pick(it, ["phone", "tel", "전화", "전화번호"]) || "").trim();
     let doneAt = String(pick(it, ["doneAt", "done", "completedAt", "checkinAt", "체크인시간"]) || "").trim();
