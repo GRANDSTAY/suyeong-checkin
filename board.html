@@ -313,6 +313,7 @@ let data;
 try { data = JSON.parse(localStorage.getItem("grand-board-v1")) || sampleData(); }
 catch (e) { data = sampleData(); }
 let editing = null;
+const recentEdits = {};
 
 function save() { localStorage.setItem("grand-board-v1", JSON.stringify(data)); }
 function esc(s) { return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
@@ -413,6 +414,7 @@ function saveRoom() {
     status: document.getElementById("fStatus").value,
     memo: document.getElementById("fMemo").value.trim()
   });
+  recentEdits[no] = Date.now();
   save(); closeEdit(); render();
   pushRoom(no);
 }
@@ -420,6 +422,7 @@ function clearRoom() {
   if (editing === null) return;
   const no = editing;
   data[no] = { name: "", res: "", out: "", status: "empty", memo: "", phone: "", doneAt: "" };
+  recentEdits[no] = Date.now();
   save(); closeEdit(); render();
   pushRoom(no);
 }
@@ -588,7 +591,7 @@ function applyBoard(resp) {
   }
   (Array.isArray(marks.occupied) ? marks.occupied : []).forEach(v => {
     const no = parseInt(String(v && typeof v === "object" ? pick(v, ["room", "roomNo"]) : v), 10);
-    if (next[no] && !next[no].name && next[no].status === "empty") { next[no].status = "walkin"; next[no].name = "워 크 인"; }
+    if (next[no] && !next[no].name && (next[no].status === "empty" || next[no].status === "toss")) { next[no].status = "walkin"; next[no].name = "워 크 인"; }
   });
   // 프로그램에서 직접 누른 체크인 완료는 동기화로 되돌리지 않음 (같은 손님일 때만)
   Object.entries(next).forEach(([no, d]) => {
@@ -599,6 +602,10 @@ function applyBoard(resp) {
       d.doneAt = prev.doneAt || d.doneAt;
     }
   });
+  for (const no of Object.keys(recentEdits)) {
+    if (Date.now() - recentEdits[no] < 120000 && data[no] && next[no]) next[no] = data[no];
+    else delete recentEdits[no];
+  }
   data = next;
   save(); render();
 }
