@@ -179,6 +179,14 @@
   .card .guest { color: #b03060; }
   .card .badge.eco { background: #1e7a4f; color: #fff; }
   .card .badge.std { background: #5b3ea8; color: #fff; }
+
+  .chan { display: inline-flex; align-items: center; justify-content: center; width: 1.35em; height: 1.35em; border-radius: 50%; color: #fff; font-size: .72em; font-weight: 800; margin-right: .35em; vertical-align: -.18em; }
+  .chan-nol { background: #ff7a1a; } .chan-bu { background: #003580; }
+  .chan-tr { background: #2874f0; } .chan-tel { background: #1e7a4f; }
+  .chan-hyun { background: #784814; }
+
+  #board .b-back { background: #ffd166; border-color: #ffd166; color: #1a1405; font-weight: 800; font-size: clamp(14px, 1.3vw, 19px); padding: 10px 18px; white-space: nowrap; }
+  #board .b-back:hover { background: #ffe08a; }
 </style>
 </head>
 <body>
@@ -239,6 +247,7 @@
     <h1>수영그랜드모텔</h1>
     <div class="b-date" id="boardDate"></div>
     <div class="b-clock" id="boardClock">--:--</div>
+    <button class="b-back" onclick="setMode('admin')">← 현황판으로 돌아가기</button>
   </div>
   <table>
     <thead><tr><th>객실</th><th>예약자명</th><th>예약번호(뒤 4자리)</th><th>상태</th></tr></thead>
@@ -250,7 +259,6 @@
     <div class="k2">Your room key is on the TV shelf inside your room.</div>
   </div>
   <div class="b-etc">수건·생수 등 비품은 객실 안에 준비되어 있습니다 · 체크인 18:00 · 퇴실 다음 날 13:00 · 전 객실 금연</div>
-  <div class="b-tools"><button onclick="setMode('admin')">현황판으로 돌아가기 (Esc)</button></div>
 </div>
 
 <div id="pinOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.62);align-items:center;justify-content:center;z-index:11">
@@ -305,6 +313,15 @@
     </select>
     <label>비고 (우선배정 · 객실업그레이드 · 신규 3박 등)</label>
     <input id="fMemo" type="text" placeholder="예: 우선배정">
+    <label>예약 경로 (자동은 예약현황판에서 찾음)</label>
+    <select id="fChannel">
+      <option value="">자동</option>
+      <option value="놀">놀</option>
+      <option value="부">부킹닷컴</option>
+      <option value="트">트립닷컴</option>
+      <option value="전화">전화 예약</option>
+      <option value="현장">현장 결제</option>
+    </select>
     <div class="row">
       <button class="danger" onclick="clearRoom()">비우기</button>
       <button onclick="closeEdit()">취소</button>
@@ -395,7 +412,7 @@ function render() {
           <div class="top"><span class="room">${r.no}</span>
             <span class="badge ${r.type}">${r.type === "eco" ? "이코노미" : "스탠다드"}</span>
             <span class="status ${st.cls}">${st.label}</span></div>
-          <div class="guest">${esc(d.name) || "&nbsp;"}</div>
+          <div class="guest">${d.name ? chanBadge(d) + esc(d.name) : "&nbsp;"}</div>
           <div class="meta">${d.res ? "예약번호 " + esc(d.res) + "<br>" : ""}${d.phone ? esc(d.phone) + "<br>" : ""}${(d.outText || d.out) ? "퇴실 " + esc(d.outText || d.out) + " 13:00<br>" : ""}${d.doneAt ? "체크인 " + esc(d.doneAt) + "<br>" : ""}${d.memo ? '<span class="memo">' + esc(d.memo) + "</span>" : ""}</div>
         </div>`;
       }).join("")}
@@ -439,6 +456,7 @@ function openEdit(no) {
   document.getElementById("fOut").value = d.out;
   document.getElementById("fStatus").value = d.status;
   document.getElementById("fMemo").value = d.memo;
+  document.getElementById("fChannel").value = chanOverrides[normName(d.name)] || "";
   document.getElementById("overlay").classList.add("open");
   document.getElementById("fName").focus();
 }
@@ -453,6 +471,12 @@ function saveRoom() {
     status: document.getElementById("fStatus").value,
     memo: document.getElementById("fMemo").value.trim()
   });
+  const chVal = document.getElementById("fChannel").value;
+  if (data[no].name) {
+    if (chVal) chanOverrides[normName(data[no].name)] = chVal;
+    else delete chanOverrides[normName(data[no].name)];
+    try { localStorage.setItem("grand-chan-over", JSON.stringify(chanOverrides)); } catch (e) {}
+  }
   recentEdits[no] = Date.now();
   save(); closeEdit(); render();
   pushRoom(no);
@@ -671,6 +695,7 @@ async function syncNow(manual) {
       return;
     }
     applyBoard(resp);
+    fetchChannels();
     const now = new Date();
     setSyncStatus("명단 동기화 " + String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0") + ":" + String(now.getSeconds()).padStart(2, "0"), "#6ee7a0");
   } catch (e) {
@@ -903,6 +928,55 @@ if ("serviceWorker" in navigator) {
     location.reload();
   });
   navigator.serviceWorker.register("sw.js?v=4").then(reg => reg.update()).catch(() => {});
+}
+
+// 예약 경로 배지: 예약현황판 달력에서 이름으로 찾아 자동 표시, 수정창에서 직접 지정 가능
+const CHAN = { "놀": ["놀", "chan-nol"], "부": ["부", "chan-bu"], "트": ["트", "chan-tr"],
+               "전화": ["☎", "chan-tel"], "현장": ["현", "chan-hyun"] };
+let chanMap = {};
+try { chanMap = JSON.parse(localStorage.getItem("grand-chanmap") || "{}"); } catch (e) {}
+let chanOverrides = {};
+try { chanOverrides = JSON.parse(localStorage.getItem("grand-chan-over") || "{}"); } catch (e) {}
+let chanFetchedAt = 0;
+function normName(s) { return String(s || "").replace(/[\s\/\-,.]/g, "").toUpperCase(); }
+function channelOf(d) {
+  if (!d || !d.name) return "";
+  if (chanOverrides[normName(d.name)]) return chanOverrides[normName(d.name)];
+  if (d.status === "walkin" || d.name === "워 크 인") return "현장";
+  return chanMap[normName(d.name)] || "";
+}
+function chanBadge(d) {
+  const c = CHAN[channelOf(d)];
+  return c ? `<span class="chan ${c[1]}">${c[0]}</span>` : "";
+}
+async function fetchChannels() {
+  const pin = getPin();
+  if (!pin || Date.now() - chanFetchedAt < 300000) return;
+  chanFetchedAt = Date.now();
+  const now = new Date();
+  const tabs = [];
+  for (let back = 0; back <= 1; back++) {
+    const t = new Date(now.getFullYear(), now.getMonth() - back, 1);
+    tabs.push(String(t.getFullYear()).slice(2) + "년" + (t.getMonth() + 1) + "월");
+  }
+  const map = {};
+  for (const tab of tabs) {
+    try {
+      const resp = await jsonp(BACKEND + "?action=calendar&pin=" + encodeURIComponent(pin) + "&tab=" + encodeURIComponent(tab));
+      if (!resp || !resp.ok) continue;
+      for (const row of resp.rows || []) {
+        for (const cell of row.cells || []) {
+          const m = String(cell || "").match(/^(놀|트|부)\.(.+)\.(\d+)박$/);
+          if (m) map[normName(m[2])] = m[1];
+        }
+      }
+    } catch (e) {}
+  }
+  if (Object.keys(map).length) {
+    chanMap = map;
+    try { localStorage.setItem("grand-chanmap", JSON.stringify(map)); } catch (e) {}
+    render();
+  }
 }
 </script>
 </body>
