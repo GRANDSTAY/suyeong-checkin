@@ -388,19 +388,25 @@ function maskRes(res) {
 }
 
 function render() {
-  const counts = { booked: 0, done: 0, empty: 0 };
+  let used = 0, yeonbak = 0;
   let sellEco = 0, sellStd = 0;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
   ROOMS.forEach(r => {
     const d = data[r.no];
-    if (counts[d.status] !== undefined) counts[d.status]++;
-    const unsellable = ["booked", "done", "walkin", "toss", "blocked", "dirty"].includes(d.status)
-      || /토스|판매금지|미청소|담배냄새/.test(d.memo || "");
+    const occupied = ["booked", "done", "walkin"].includes(d.status);
+    if (occupied) {
+      used++;
+      const outD = d.out ? new Date(d.out + "T00:00:00") : null;
+      if (/([2-9]|\d{2,})박/.test(d.memo || "") || (outD && (outD - today) / 86400000 > 1)) yeonbak++;
+    }
+    const unsellable = ["booked", "done", "walkin", "blocked", "dirty"].includes(d.status)
+      || /판매금지|미청소|담배냄새/.test(d.memo || "");
     if (!unsellable) { if (r.type === "eco") sellEco++; else sellStd++; }
   });
   document.getElementById("summary").innerHTML = `
     <div class="chip"><div class="label">전체 객실</div><div class="value">16<small> 실</small></div></div>
-    <div class="chip"><div class="label">예약 (입실 전)</div><div class="value">${counts.booked}<small> 실</small></div></div>
-    <div class="chip"><div class="label">체크인 완료</div><div class="value">${counts.done}<small> 실</small></div></div>
+    <div class="chip"><div class="label">오늘 사용 객실</div><div class="value">${used}<small> 실</small></div></div>
+    <div class="chip"><div class="label">연박 객실</div><div class="value">${yeonbak}<small> 실</small></div></div>
     <div class="chip"><div class="label">판매 가능</div><div class="value">${sellEco + sellStd}<small> 실 · 이코 ${sellEco} / 스탠 ${sellStd}</small></div></div>`;
 
   const floors = [2, 3, 4];
