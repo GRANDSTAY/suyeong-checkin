@@ -161,6 +161,18 @@
     #calendar { flex: 1; min-height: 0; overflow: auto; }
     #board { flex: 1; min-height: 0; overflow: auto; }
   }
+
+  .card { color: #2a3342; border-color: transparent; }
+  .card:hover { border-color: rgba(255,255,255,.55); }
+  .card-empty { background: #e4e8ed; }
+  .card-booked { background: #faedc2; color: #3a2f05; }
+  .card-done { background: #c1e8ce; color: #0c2b1a; }
+  .card-walkin { background: #96d3af; color: #0a3420; }
+  .card-toss { background: #cfd9e6; }
+  .card-blocked, .card-dirty { background: #f5cdcd; color: #4a1818; }
+  .card .meta { color: inherit; opacity: .78; }
+  .card .memo { color: inherit; }
+  .card .badge, .card .status { background: rgba(0,0,0,.10); color: inherit; }
 </style>
 </head>
 <body>
@@ -373,7 +385,7 @@ function render() {
     <section class="floor"><h2>${f}층</h2><div class="grid">
       ${ROOMS.filter(r => Math.floor(r.no / 100) === f).map(r => {
         const d = data[r.no], st = STATUS[d.status];
-        return `<div class="card ${d.status === "done" ? "is-done" : ""} ${d.status === "blocked" ? "is-blocked" : ""}" onclick="openEdit(${r.no})">
+        return `<div class="card card-${d.status} ${d.status === "done" ? "is-done" : ""} ${d.status === "blocked" ? "is-blocked" : ""}" onclick="openEdit(${r.no})">
           <div class="top"><span class="room">${r.no}</span>
             <span class="badge ${r.type}">${r.type === "eco" ? "이코노미" : "스탠다드"}</span>
             <span class="status ${st.cls}">${st.label}</span></div>
