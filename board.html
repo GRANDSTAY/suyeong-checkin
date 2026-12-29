@@ -658,7 +658,7 @@ async function syncNow(manual) {
     const now = new Date();
     setSyncStatus("명단 동기화 " + String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0") + ":" + String(now.getSeconds()).padStart(2, "0"), "#6ee7a0");
   } catch (e) {
-    setSyncStatus("동기화 실패 (인터넷 확인)", "#ff8a8a");
+    setSyncStatus("동기화 실패 (" + (e && e.message ? e.message : "인터넷 확인") + ")", "#ff8a8a");
   }
 }
 function startAutoSync() {
@@ -880,7 +880,14 @@ if (getPin()) { syncNow(false); startAutoSync(); }
 else setSyncStatus("PIN 설정 필요");
 </script>
 <script>
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (sessionStorage.getItem("grand-sw-reloaded")) return;
+    sessionStorage.setItem("grand-sw-reloaded", "1");
+    location.reload();
+  });
+  navigator.serviceWorker.register("sw.js?v=3").then(reg => reg.update()).catch(() => {});
+}
 </script>
 </body>
 </html>
