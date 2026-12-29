@@ -916,20 +916,6 @@ async function runUpdate() {
   }
 }
 
-setInterval(tick, 1000); tick(); render(); checkUpdate();
-if (getPin()) { syncNow(false); startAutoSync(); }
-else setSyncStatus("PIN 설정 필요");
-</script>
-<script>
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (sessionStorage.getItem("grand-sw-reloaded")) return;
-    sessionStorage.setItem("grand-sw-reloaded", "1");
-    location.reload();
-  });
-  navigator.serviceWorker.register("sw.js?v=4").then(reg => reg.update()).catch(() => {});
-}
-
 // 예약 경로 배지: 예약현황판 달력에서 이름으로 찾아 자동 표시, 수정창에서 직접 지정 가능
 const CHAN = { "놀": ["놀", "chan-nol"], "부": ["부", "chan-bu"], "트": ["트", "chan-tr"],
                "전화": ["☎", "chan-tel"], "현장": ["현", "chan-hyun"] };
@@ -978,6 +964,20 @@ async function fetchChannels() {
     render();
   }
 }
+setInterval(tick, 1000); tick(); render(); checkUpdate();
+if (getPin()) { syncNow(false); startAutoSync(); }
+else setSyncStatus("PIN 설정 필요");
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (sessionStorage.getItem("grand-sw-reloaded")) return;
+    sessionStorage.setItem("grand-sw-reloaded", "1");
+    location.reload();
+  });
+  navigator.serviceWorker.register("sw.js?v=4").then(reg => reg.update()).catch(() => {});
+}
+
 </script>
 </body>
 </html>
