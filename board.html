@@ -140,6 +140,27 @@
     #board { padding: 16px 12px; }
     .hint { padding: 14px; font-size: 12px; }
   }
+
+  @media (min-width: 761px) {
+    html, body { height: 100%; }
+    body { display: flex; flex-direction: column; overflow: hidden; }
+    header { flex: none; padding: 10px 22px; }
+    #admin { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+    .summary { flex: none; padding: 10px 22px 2px; }
+    .chip { padding: 8px 14px; }
+    .chip .value { font-size: clamp(18px, 2.6vh, 30px); }
+    #floors { flex: 1; display: flex; flex-direction: column; min-height: 0; padding-bottom: 12px; }
+    .floor { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 8px 22px 2px; }
+    .floor h2 { margin: 2px 0 6px; font-size: 14px; }
+    .grid { flex: 1; min-height: 0; gap: 10px; }
+    .card { min-height: 0; padding: clamp(8px, 1.4vh, 18px); overflow: hidden; }
+    .card .room { font-size: clamp(20px, 3.4vh, 40px); }
+    .card .guest { font-size: clamp(14px, 2.2vh, 24px); margin-top: 4px; }
+    .card .meta { font-size: clamp(11px, 1.7vh, 17px); line-height: 1.45; }
+    .hint { display: none; }
+    #calendar { flex: 1; min-height: 0; overflow: auto; }
+    #board { flex: 1; min-height: 0; overflow: auto; }
+  }
 </style>
 </head>
 <body>
