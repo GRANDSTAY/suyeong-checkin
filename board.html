@@ -398,17 +398,25 @@ function cleanMark(kind) { const t = todayStr(); return kind + t.slice(5); }
 function stripCleanMarks(memo) { return (memo || "").replace(/청소(필요|완료)\d{2}-\d{2}/g, "").replace(/\s+/g, " ").trim(); }
 function updateClean() {
   const t = todayStr();
-  if (!cleanState || cleanState.date !== t) cleanState = { date: t, need: {}, cleared: {}, seenOut: {} };
+  if (!cleanState || cleanState.date !== t) cleanState = { date: t, need: {}, cleared: {}, seenOut: {}, autoDone: false };
   ROOMS.forEach(r => { const d = data[r.no]; if (d && d.name && d.out === t) cleanState.seenOut[r.no] = 1; });
-  if (new Date().getHours() >= 12) {
+  // 청소완료 표기는 비고에서 지운다
+  ROOMS.forEach(r => {
+    const d = data[r.no]; if (!d || !(d.memo || "").includes("청소완료")) return;
+    d.memo = stripCleanMarks(d.memo);
+    recentEdits[r.no] = Date.now();
+    if (typeof pushRoom === "function") pushRoom(r.no);
+  });
+  if (new Date().getHours() >= 12 && !cleanState.autoDone) {
     Object.keys(cleanState.seenOut).forEach(no => {
       const d = data[no]; if (!d) return;
       const memo = d.memo || "";
-      if (memo.includes(cleanMark("청소필요")) || memo.includes(cleanMark("청소완료"))) return;
+      if (memo.includes(cleanMark("청소필요"))) return;
       d.memo = (stripCleanMarks(memo) + " " + cleanMark("청소필요")).trim();
       recentEdits[no] = Date.now();
       if (typeof pushRoom === "function") pushRoom(no);
     });
+    cleanState.autoDone = true;
   }
   saveClean();
 }
@@ -417,7 +425,7 @@ function toggleClean() {
   if (editing === null) return;
   const no = editing, d = data[no];
   const base = stripCleanMarks(d.memo);
-  d.memo = (base + " " + cleanMark(isCleanNeed(no) ? "청소완료" : "청소필요")).trim();
+  d.memo = isCleanNeed(no) ? base : (base + " " + cleanMark("청소필요")).trim();
   recentEdits[no] = Date.now();
   save(); closeEdit(); render();
   if (typeof pushRoom === "function") pushRoom(no);
