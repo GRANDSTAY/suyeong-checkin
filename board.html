@@ -628,7 +628,7 @@ function applyBoard(resp) {
     let memo = String(pick(it, ["memo", "note", "비고"]) || "").trim();
     const nights = parseInt(String(pick(it, ["nights"]) || ""), 10);
     if (!memo && nights > 1) memo = nights + "박";
-    const outText = String(pick(it, ["checkout", "outText"]) || "").trim();
+    let outText = String(pick(it, ["checkout", "outText"]) || "").trim();
     const outRaw = String(pick(it, ["checkoutDate", "out", "퇴실날짜"]) || "").trim();
     let out = "";
     const mdm = outText.match(/(\d{1,2})월\s*(\d{1,2})일/);
@@ -653,6 +653,16 @@ function applyBoard(resp) {
     let doneAt = String(pick(it, ["doneAt", "done", "completedAt", "checkinAt", "체크인시간"]) || "").trim();
     const stateText = String(pick(it, ["status", "state", "상태"]) || "");
     if (!doneAt && /완료/.test(stateText)) doneAt = stateText.replace(/[^0-9:]/g, "") || "완료";
+    // 오전(명단 날짜가 어제)에는 1박 손님 퇴실일이 하루 늦게 오는 경우 보정
+    if (nights === 1 && out) {
+      const nowD = new Date();
+      const tom = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate() + 1);
+      const tomStr = tom.getFullYear() + "-" + String(tom.getMonth() + 1).padStart(2, "0") + "-" + String(tom.getDate()).padStart(2, "0");
+      if (out === tomStr && nowD.getHours() < 12) {
+        out = nowD.getFullYear() + "-" + String(nowD.getMonth() + 1).padStart(2, "0") + "-" + String(nowD.getDate()).padStart(2, "0");
+        outText = (nowD.getMonth() + 1) + "월 " + nowD.getDate() + "일";
+      }
+    }
     next[no] = { name, res, out, outText, memo, phone, doneAt, nights: nights || 0, status: deriveStatus(name, res, memo, doneAt) };
   });
   // 완료 목록: [{room, time}] 형태 (예약번호·이름 대조도 함께)
