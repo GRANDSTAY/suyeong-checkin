@@ -177,6 +177,12 @@
   .card-booked, .card-done, .card-walkin { background: #faedc2; color: #3a2f05; }
   .card .room { color: #0b4f8a; }
   .card .guest { color: #b03060; }
+  .card .status.st-booked { background: #ea580c; color: #fff; }
+  .card .status.st-done { background: #16a34a; color: #fff; }
+  .card .status.st-empty { background: #64748b; color: #fff; }
+  .card .status.st-toss { background: #2563eb; color: #fff; }
+  .card .status.st-walkin { background: #92400e; color: #fff; }
+  .card .status.st-blocked, .card .status.st-dirty { background: #dc2626; color: #fff; }
   .card .badge.eco { background: #1e7a4f; color: #fff; }
   .card .badge.std { background: #5b3ea8; color: #fff; }
 
@@ -191,6 +197,12 @@
   #cleanAllMenu { display: none; position: fixed; z-index: 50; background: #1c2536; border: 1px solid #33415c; border-radius: 10px; padding: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
   #cleanAllMenu button { background: none; border: none; color: #fff; font-size: 16px; font-weight: 700; padding: 10px 18px; cursor: pointer; border-radius: 8px; }
   #cleanAllMenu button:hover { background: #dc2626; }
+  .cal-search { margin-left: auto; display: flex; align-items: center; gap: 8px; background: #1c2536; border: 2px solid #3b82f6; border-radius: 14px; padding: 5px 6px 5px 16px; }
+  .cal-search .mag { color: #93c5fd; font-size: 20px; }
+  .cal-search input { background: none; border: none; outline: none; color: #fff; font-size: 17px; width: 190px; }
+  .cal-search input::placeholder { color: #94a3b8; }
+  .cal-search button { background: #3b82f6; color: #fff; border: none; border-radius: 10px; font-size: 16px; font-weight: 700; padding: 8px 20px; cursor: pointer; }
+  table.cal td.search-hit { background: #f5c542 !important; color: #111 !important; font-weight: 800; }
 </style>
 </head>
 <body>
@@ -229,6 +241,7 @@
     <button onclick="moveMonth(1)">다음 달 ▶</button>
     <button class="primary" onclick="loadCalendar()">새로고침</button>
     <span class="cal-status" id="calStatus"></span>
+    <div class="cal-search"><span class="mag">⌕</span><input id="calSearch" placeholder="예약자명 검색" oninput="searchCal()" onkeydown="if(event.key==='Enter')searchCal()"><button onclick="searchCal()">검색</button></div>
   </div>
   <div class="cal-wrap"><table class="cal" id="calTable"></table></div>
   <p class="hint">칸을 누르면 그 칸을 고칠 수 있고 시트에도 바로 반영됩니다. 연박자는 숙박하는 모든 날짜에 같은 열로 적어주세요. 잔여수는 자동 계산이라 고칠 수 없습니다.</p>
@@ -883,6 +896,19 @@ function renderCalendar(resp) {
   const todayRow = document.querySelector("table.cal tr.today");
   if (todayRow) todayRow.scrollIntoView({ block: "center" });
 }
+
+function searchCal() {
+  const q = document.getElementById("calSearch").value.replace(/\s+/g, "").toLowerCase();
+  let first = null, count = 0;
+  document.querySelectorAll("table.cal td.cell").forEach(td => {
+    const hit = q && td.textContent.replace(/\s+/g, "").toLowerCase().includes(q);
+    td.classList.toggle("search-hit", !!hit);
+    if (hit) { count++; if (!first) first = td; }
+  });
+  if (first) first.scrollIntoView({ block: "center", inline: "center" });
+  document.getElementById("calStatus").textContent = q ? (count ? count + "칸 찾음" : "찾는 예약이 없어요") : "";
+}
+
 function openCalEdit(row, col, el) {
   calEdit = { row, col };
   const dayText = el.closest("tr").querySelector("td.day").textContent;
