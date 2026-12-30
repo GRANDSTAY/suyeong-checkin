@@ -35,7 +35,7 @@
   .floor { padding: 14px 22px 4px; }
   .floor h2 { font-size: 15px; color: #93a1b8; margin-bottom: 10px; letter-spacing: 1px; }
   .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
-  .card { background: #171d29; border: 1.5px solid #262f42; border-radius: 14px; padding: clamp(14px, 1.2vw, 22px); cursor: pointer; transition: transform .08s, border-color .08s; min-height: clamp(128px, 16vh, 200px); }
+  .card { position: relative; background: #171d29; border: 1.5px solid #262f42; border-radius: 14px; padding: clamp(14px, 1.2vw, 22px); cursor: pointer; transition: transform .08s, border-color .08s; min-height: clamp(128px, 16vh, 200px); }
   .card:hover { border-color: #3d4e70; transform: translateY(-1px); }
   .card .top { display: flex; align-items: center; gap: 8px; }
   .card .room { font-size: clamp(30px, 2.3vw, 46px); font-weight: 800; }
@@ -187,6 +187,7 @@
 
   #board .b-back { background: #ffd166; border-color: #ffd166; color: #1a1405; font-weight: 800; font-size: clamp(14px, 1.3vw, 19px); padding: 10px 18px; white-space: nowrap; }
   #board .b-back:hover { background: #ffe08a; }
+  .clean-badge { position: absolute; top: clamp(52px, 7vh, 76px); right: clamp(10px, 1vw, 18px); background: #dc2626; color: #fff; font-weight: 800; text-align: center; line-height: 1.25; border-radius: 10px; padding: 6px 12px; font-size: clamp(15px, 1.5vw, 22px); z-index: 2; }
 </style>
 </head>
 <body>
@@ -324,6 +325,7 @@
     </select>
     <div class="row">
       <button class="danger" onclick="clearRoom()">비우기</button>
+      <button id="btnClean" onclick="toggleClean()">청소필요</button>
       <button onclick="closeEdit()">취소</button>
       <button class="primary" onclick="saveRoom()">저장</button>
     </div>
@@ -387,7 +389,30 @@ function maskRes(res) {
   return "**" + res.slice(-4).padStart(4, "0");
 }
 
+
+let cleanState;
+try { cleanState = JSON.parse(localStorage.getItem("grand-clean")) || null; } catch (e) { cleanState = null; }
+function todayStr() { const n = new Date(); return n.getFullYear() + "-" + String(n.getMonth()+1).padStart(2,"0") + "-" + String(n.getDate()).padStart(2,"0"); }
+function saveClean() { try { localStorage.setItem("grand-clean", JSON.stringify(cleanState)); } catch (e) {} }
+function updateClean() {
+  const t = todayStr();
+  if (!cleanState || cleanState.date !== t) cleanState = { date: t, need: {}, cleared: {}, seenOut: {} };
+  ROOMS.forEach(r => { const d = data[r.no]; if (d && d.name && d.out === t) cleanState.seenOut[r.no] = 1; });
+  if (new Date().getHours() >= 12) {
+    Object.keys(cleanState.seenOut).forEach(no => { if (!cleanState.cleared[no]) cleanState.need[no] = 1; });
+  }
+  saveClean();
+}
+function toggleClean() {
+  if (editing === null) return;
+  updateClean();
+  if (cleanState.need[editing]) { delete cleanState.need[editing]; cleanState.cleared[editing] = 1; }
+  else { cleanState.need[editing] = 1; delete cleanState.cleared[editing]; }
+  saveClean(); closeEdit(); render();
+}
+
 function render() {
+  updateClean();
   let used = 0, yeonbak = 0;
   let sellEco = 0, sellStd = 0;
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -417,7 +442,7 @@ function render() {
         return `<div class="card card-${d.status} ${d.status === "done" ? "is-done" : ""} ${d.status === "blocked" ? "is-blocked" : ""}" onclick="openEdit(${r.no})">
           <div class="top"><span class="room">${r.no}</span>
             <span class="badge ${r.type}">${r.type === "eco" ? "이코노미" : "스탠다드"}</span>
-            <span class="status ${st.cls}">${st.label}</span></div>
+            <span class="status ${st.cls}">${st.label}</span></div>${cleanState.need[r.no] ? '<div class="clean-badge">청소<br>필요</div>' : ""}
           <div class="guest">${d.name ? chanBadge(d) + esc(d.name) : "&nbsp;"}</div>
           <div class="meta">${d.res ? "예약번호 " + esc(d.res) + "<br>" : ""}${d.phone ? esc(d.phone) + "<br>" : ""}${(d.outText || d.out) ? "퇴실 " + esc(d.outText || d.out) + " 13:00<br>" : ""}${d.doneAt ? "체크인 " + esc(d.doneAt) + "<br>" : ""}${d.memo ? '<span class="memo">' + esc(d.memo) + "</span>" : ""}</div>
         </div>`;
@@ -463,6 +488,7 @@ function openEdit(no) {
   document.getElementById("fStatus").value = d.status;
   document.getElementById("fMemo").value = d.memo;
   document.getElementById("fChannel").value = chanOverrides[normName(d.name)] || "";
+  updateClean(); document.getElementById("btnClean").textContent = cleanState.need[no] ? "청소 완료로 끄기" : "청소필요 켜기";
   document.getElementById("overlay").classList.add("open");
   document.getElementById("fName").focus();
 }
