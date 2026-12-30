@@ -406,7 +406,6 @@ function updateClean() {
       const memo = d.memo || "";
       if (memo.includes(cleanMark("청소필요")) || memo.includes(cleanMark("청소완료"))) return;
       d.memo = (stripCleanMarks(memo) + " " + cleanMark("청소필요")).trim();
-      recentEdits[no] = Date.now();
       if (typeof pushRoom === "function") pushRoom(no);
     });
   }
@@ -418,7 +417,6 @@ function toggleClean() {
   const no = editing, d = data[no];
   const base = stripCleanMarks(d.memo);
   d.memo = (base + " " + cleanMark(isCleanNeed(no) ? "청소완료" : "청소필요")).trim();
-  recentEdits[no] = Date.now();
   save(); closeEdit(); render();
   if (typeof pushRoom === "function") pushRoom(no);
 }
