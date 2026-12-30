@@ -188,6 +188,9 @@
   #board .b-back { background: #ffd166; border-color: #ffd166; color: #1a1405; font-weight: 800; font-size: clamp(14px, 1.3vw, 19px); padding: 10px 18px; white-space: nowrap; }
   #board .b-back:hover { background: #ffe08a; }
   .clean-badge { position: absolute; top: clamp(52px, 7vh, 76px); right: clamp(10px, 1vw, 18px); background: #dc2626; color: #fff; font-weight: 800; text-align: center; line-height: 1.25; border-radius: 10px; padding: 6px 12px; font-size: clamp(15px, 1.5vw, 22px); z-index: 2; }
+  #cleanAllMenu { display: none; position: fixed; z-index: 50; background: #1c2536; border: 1px solid #33415c; border-radius: 10px; padding: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+  #cleanAllMenu button { background: none; border: none; color: #fff; font-size: 16px; font-weight: 700; padding: 10px 18px; cursor: pointer; border-radius: 8px; }
+  #cleanAllMenu button:hover { background: #dc2626; }
 </style>
 </head>
 <body>
@@ -430,6 +433,29 @@ function toggleClean() {
   save(); closeEdit(); render();
   if (typeof pushRoom === "function") pushRoom(no);
 }
+
+
+function cleanAll() {
+  document.getElementById("cleanAllMenu").style.display = "none";
+  ROOMS.forEach(r => {
+    if (!isCleanNeed(r.no)) return;
+    data[r.no].memo = stripCleanMarks(data[r.no].memo);
+    recentEdits[r.no] = Date.now();
+    if (typeof pushRoom === "function") pushRoom(r.no);
+  });
+  save(); render();
+}
+document.addEventListener("contextmenu", e => {
+  if (e.target.closest(".card") || e.target.closest("input,select,textarea,button")) return;
+  e.preventDefault();
+  const m = document.getElementById("cleanAllMenu");
+  m.style.display = "block";
+  m.style.left = Math.min(e.clientX, window.innerWidth - 220) + "px";
+  m.style.top = Math.min(e.clientY, window.innerHeight - 80) + "px";
+});
+document.addEventListener("click", e => {
+  if (!e.target.closest("#cleanAllMenu")) document.getElementById("cleanAllMenu").style.display = "none";
+});
 
 function render() {
   updateClean();
@@ -1059,5 +1085,6 @@ if ("serviceWorker" in navigator) {
 }
 
 </script>
+<div id="cleanAllMenu"><button onclick="cleanAll()">모든방 청소완료</button></div>
 </body>
 </html>
