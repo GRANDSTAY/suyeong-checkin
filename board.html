@@ -341,6 +341,7 @@
     </select>
     <div class="row">
       <button class="danger" onclick="clearRoom()">비우기</button>
+      <button onclick="checkoutRoom()" style="background:#dc2626;color:#fff;border:none;border-radius:10px;font-weight:700;padding:10px 16px;cursor:pointer">체크아웃</button>
       <button id="btnClean" onclick="toggleClean()">청소필요</button>
       <button onclick="closeEdit()">취소</button>
       <button class="primary" onclick="saveRoom()">저장</button>
@@ -568,6 +569,15 @@ function saveRoom() {
     else delete chanOverrides[normName(data[no].name)];
     try { localStorage.setItem("grand-chan-over", JSON.stringify(chanOverrides)); } catch (e) {}
   }
+  if (data[no].status === "empty") { data[no].name = ""; data[no].res = ""; data[no].out = ""; data[no].phone = ""; data[no].doneAt = ""; }
+  recentEdits[no] = Date.now();
+  save(); closeEdit(); render();
+  pushRoom(no);
+}
+function checkoutRoom() {
+  if (editing === null) return;
+  const no = editing;
+  data[no] = { name: "", res: "", out: "", status: "dirty", memo: "미청소", phone: "", doneAt: "" };
   recentEdits[no] = Date.now();
   save(); closeEdit(); render();
   pushRoom(no);
