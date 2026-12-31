@@ -203,6 +203,9 @@
   .cal-search input::placeholder { color: #94a3b8; }
   .cal-search button { background: #3b82f6; color: #fff; border: none; border-radius: 10px; font-size: 16px; font-weight: 700; padding: 8px 20px; cursor: pointer; }
   table.cal td.search-hit { background: #f5c542 !important; color: #111 !important; font-weight: 800; }
+  .status-stack { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .card .status.st-yeonbak { background: #7c3aed; color: #fff; }
+  .out-today { color: #dc2626; font-weight: 800; }
 </style>
 </head>
 <body>
@@ -471,6 +474,28 @@ document.addEventListener("click", e => {
   if (!e.target.closest("#cleanAllMenu")) document.getElementById("cleanAllMenu").style.display = "none";
 });
 
+
+function isYeonbak(d) {
+  if (!d.name) return false;
+  const m = (d.memo || "").match(/(\d+)\s*박/);
+  if (m && Number(m[1]) >= 2) return true;
+  if (!d.out) return false;
+  const t = new Date(); t.setHours(0,0,0,0);
+  const o = new Date(d.out + "T00:00:00");
+  return (o - t) / 86400000 >= 2;
+}
+function yeonbakPill(d) { return isYeonbak(d) ? '<span class="status st-yeonbak">연박</span>' : ""; }
+function statusPills(d, st) {
+  if (d.status === "done" && isYeonbak(d)) return '<span class="status st-done">체크인 완료</span>';
+  if (d.status === "done") return '<span class="status st-booked">예약</span><span class="status st-done">체크인 완료</span>';
+  return '<span class="status ' + st.cls + '">' + st.label + "</span>";
+}
+function isOutToday(d) {
+  if (!d.out) return false;
+  const now = new Date();
+  return d.out === todayStr() && now.getHours() >= 9;
+}
+
 function render() {
   updateClean();
   let used = 0, yeonbak = 0;
@@ -502,9 +527,9 @@ function render() {
         return `<div class="card card-${d.status} ${d.status === "done" ? "is-done" : ""} ${d.status === "blocked" ? "is-blocked" : ""}" onclick="openEdit(${r.no})">
           <div class="top"><span class="room">${r.no}</span>
             <span class="badge ${r.type}">${r.type === "eco" ? "이코노미" : "스탠다드"}</span>
-            <span class="status ${st.cls}">${st.label}</span></div>${isCleanNeed(r.no) ? '<div class="clean-badge">청소<br>필요</div>' : ""}
+            <span class="status-stack">${yeonbakPill(d)}${statusPills(d, st)}</span></div>${isCleanNeed(r.no) ? '<div class="clean-badge">청소<br>필요</div>' : ""}
           <div class="guest">${d.name ? chanBadge(d) + esc(d.name) : "&nbsp;"}</div>
-          <div class="meta">${d.res ? "예약번호 " + esc(d.res) + "<br>" : ""}${d.phone ? esc(d.phone) + "<br>" : ""}${(d.outText || d.out) ? "퇴실 " + esc(d.outText || d.out) + " 13:00<br>" : ""}${d.doneAt ? "체크인 " + esc(d.doneAt) + "<br>" : ""}${stripCleanMarks(d.memo) ? '<span class="memo">' + esc(stripCleanMarks(d.memo)) + "</span>" : ""}</div>
+          <div class="meta">${d.res ? "예약번호 " + esc(d.res) + "<br>" : ""}${d.phone ? esc(d.phone) + "<br>" : ""}${(d.outText || d.out) ? '<span class="' + (isOutToday(d) ? "out-today" : "") + '">퇴실 ' + esc(d.outText || d.out) + " 13:00</span><br>" : ""}${d.doneAt ? "체크인 " + esc(d.doneAt) + "<br>" : ""}${stripCleanMarks(d.memo) ? '<span class="memo">' + esc(stripCleanMarks(d.memo)) + "</span>" : ""}</div>
         </div>`;
       }).join("")}
     </div></section>`).join("");
