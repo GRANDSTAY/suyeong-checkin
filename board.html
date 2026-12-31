@@ -422,14 +422,14 @@ function updateClean() {
   ROOMS.forEach(r => { const d = data[r.no]; if (d && d.name && d.out === t) cleanState.seenOut[r.no] = 1; });
   // 청소완료 표기는 비고에서 지운다
   ROOMS.forEach(r => {
-    const d = data[r.no]; if (!d || !(d.memo || "").includes("청소완료")) return;
+    const d = data[r.no]; if (!d || d.name || !(d.memo || "").includes("청소완료")) return;
     d.memo = stripCleanMarks(d.memo);
     recentEdits[r.no] = Date.now();
     if (typeof pushRoom === "function") pushRoom(r.no);
   });
   if (new Date().getHours() >= 12 && !cleanState.autoDone) {
     Object.keys(cleanState.seenOut).forEach(no => {
-      const d = data[no]; if (!d) return;
+      const d = data[no]; if (!d || d.name) return;
       const memo = d.memo || "";
       if (memo.includes(cleanMark("청소필요"))) return;
       d.memo = (stripCleanMarks(memo) + " " + cleanMark("청소필요")).trim();
