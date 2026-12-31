@@ -842,7 +842,7 @@ async function syncNow(manual) {
   if (!pin) { if (manual) openPin(); setSyncStatus("PIN 설정 필요"); return; }
   setSyncStatus("동기화 중…");
   try {
-    const resp = await jsonp(BACKEND + "?action=adminData&pin=" + encodeURIComponent(pin));
+    const resp = await jsonp(BACKEND + "?action=adminData&pin=" + encodeURIComponent(pin) + "&_=" + Date.now());
     if (!resp || resp.ok === false) {
       if (resp && /pin/i.test(resp.error || "")) { setSyncStatus("PIN이 틀렸어요", "#ff8a8a"); if (manual) openPin(); }
       else setSyncStatus("동기화 오류: " + ((resp && resp.error) || "알 수 없음"), "#ff8a8a");
@@ -1142,7 +1142,7 @@ if ("serviceWorker" in navigator) {
     sessionStorage.setItem("grand-sw-reloaded", "1");
     location.reload();
   });
-  navigator.serviceWorker.register("sw.js?v=4").then(reg => reg.update()).catch(() => {});
+  navigator.serviceWorker.register("sw.js?v=5").then(reg => reg.update()).catch(() => {});
 }
 
 </script>

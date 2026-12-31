@@ -1,4 +1,4 @@
-const CACHE = "grand-board-v4";
+const CACHE = "grand-board-v5";
 self.addEventListener("install", e => { self.skipWaiting(); });
 self.addEventListener("activate", e => {
   e.waitUntil(
