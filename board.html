@@ -222,6 +222,7 @@
   <button id="btnBoard" onclick="setMode('board')">전광판</button>
   <button onclick="toggleFullscreen()">전체화면</button>
   <span id="syncStatus" style="font-size:13px;color:#93a1b8"></span>
+  <button onclick="undoCheckout()">체크아웃 되돌리기</button>
   <button id="btnSync" class="primary" onclick="syncNow(true)">명단 동기화</button>
   <button onclick="openPin()">PIN 설정</button>
   <button id="btnUpdate" style="display:none;background:#ffd166;border-color:#ffd166;color:#1a1405" onclick="runUpdate()">새 버전 업데이트</button>
@@ -232,7 +233,7 @@
   <div id="floors"></div>
   <p class="hint">
     · 객실 카드를 클릭하면 이름·예약번호·퇴실일·상태·비고를 수정할 수 있고, 이 PC 브라우저에 자동 저장됩니다.<br>
-    · 전광판 버튼을 누르면 손님용 화면으로 바뀌고, 이름 중간 가리기(윤 @ 훈)와 예약번호 뒤 4자리(**0012)가 자동 적용됩니다. 포터블 모니터에 띄우고 전체화면을 누르면 지금 전광판처럼 쓸 수 있어요.<br>
+    · 전광판 버튼을 누르면 손님용 화면으로 바뀌고, 이름 중간 가리기(윤 ◯ 훈)와 예약번호 뒤 4자리(**0012)가 자동 적용됩니다. 포터블 모니터에 띄우고 전체화면을 누르면 지금 전광판처럼 쓸 수 있어요.<br>
     · PIN을 설정하면 구글시트 무인입실명단과 30초마다 자동 동기화되고, 여기서 객실을 고치면 시트에도 바로 반영됩니다.
   </p>
 </div>
@@ -399,7 +400,7 @@ function esc(s) { return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;
 function maskName(name) {
   name = (name || "").trim();
   if (!name) return "";
-  if (/[가-힣]/.test(name) && name.length >= 3) return name[0] + " @ " + name[name.length - 1] + " 님";
+  if (/[가-힣]/.test(name) && name.length >= 3) return name[0] + " ◯ " + name[name.length - 1] + " 님";
   if (/[가-힣]/.test(name)) return name + " 님";
   return name;
 }
@@ -601,10 +602,21 @@ function saveRoom() {
 function checkoutRoom() {
   if (editing === null) return;
   const no = editing;
+  try { localStorage.setItem("grand-last-checkout", JSON.stringify({ no, prev: data[no], at: Date.now() })); } catch (e) {}
   data[no] = { name: "", res: "", out: "", status: "dirty", memo: "미청소", phone: "", doneAt: "" };
   recentEdits[no] = Date.now();
   save(); closeEdit(); render();
   pushRoom(no);
+}
+function undoCheckout() {
+  let snap = null;
+  try { snap = JSON.parse(localStorage.getItem("grand-last-checkout")); } catch (e) {}
+  if (!snap || !snap.prev) { alert("되돌릴 체크아웃이 없어요"); return; }
+  data[snap.no] = snap.prev;
+  recentEdits[snap.no] = Date.now();
+  try { localStorage.removeItem("grand-last-checkout"); } catch (e) {}
+  save(); render(); pushRoom(snap.no);
+  setSyncStatus(snap.no + "호 체크아웃 되돌렸어요", "#6ee7a0");
 }
 function clearRoom() {
   if (editing === null) return;
