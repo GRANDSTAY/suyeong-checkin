@@ -444,8 +444,10 @@ function isCleanNeed(no) { const d = data[no]; return !!(d && ((d.clean || "").i
 function toggleClean() {
   if (editing === null) return;
   const no = editing, d = data[no];
+  const wasNeed = isCleanNeed(no) || (d.memo || "").includes("미청소");
   d.memo = stripCleanMarks(d.memo);
-  d.clean = isCleanNeed(no) ? "" : cleanMark("청소필요");
+  d.clean = wasNeed ? "" : cleanMark("청소필요");
+  if (wasNeed) { d.memo = d.memo.replace(/미청소/g, "").replace(/\s+/g, " ").trim(); if (d.status === "dirty") d.status = "empty"; }
   recentEdits[no] = Date.now();
   save(); closeEdit(); render();
   if (typeof pushRoom === "function") pushRoom(no);
@@ -455,8 +457,9 @@ function toggleClean() {
 function cleanAll() {
   document.getElementById("cleanAllMenu").style.display = "none";
   ROOMS.forEach(r => {
-    if (!isCleanNeed(r.no)) return;
-    data[r.no].memo = stripCleanMarks(data[r.no].memo); data[r.no].clean = "";
+    if (!isCleanNeed(r.no) && !(data[r.no].memo || "").includes("미청소")) return;
+    data[r.no].memo = stripCleanMarks(data[r.no].memo).replace(/미청소/g, "").replace(/\s+/g, " ").trim(); data[r.no].clean = "";
+    if (data[r.no].status === "dirty") data[r.no].status = "empty";
     recentEdits[r.no] = Date.now();
     if (typeof pushRoom === "function") pushRoom(r.no);
   });
@@ -573,7 +576,7 @@ function openEdit(no) {
   document.getElementById("fStatus").value = d.status;
   document.getElementById("fMemo").value = d.memo;
   document.getElementById("fChannel").value = chanOverrides[normName(d.name)] || "";
-  updateClean(); document.getElementById("btnClean").textContent = isCleanNeed(no) ? "청소 완료로 끄기" : "청소필요 켜기";
+  updateClean(); document.getElementById("btnClean").textContent = (isCleanNeed(no) || (data[no].memo || "").includes("미청소")) ? "청소 완료로 끄기" : "청소필요 켜기";
   document.getElementById("overlay").classList.add("open");
   document.getElementById("fName").focus();
 }
