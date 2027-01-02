@@ -221,6 +221,13 @@
   table.daily td.amt { text-align: right; font-variant-numeric: tabular-nums; }
   table.daily tr.sum td { font-weight: 800; background: #e8ecf3; }
   table.daily td.hl { background: #fff176; }
+  @media (max-width: 700px) {
+    #daily { padding: 10px 8px 20px; overflow-x: auto; }
+    .daily-head { flex-wrap: wrap; gap: 8px; }
+    .daily-head h2 { font-size: 18px; }
+    .daily-head .d-date { white-space: nowrap; font-size: 15px; }
+    table.daily th, table.daily td { padding: 4px 5px; font-size: 12px; white-space: nowrap; }
+  }
   .daily-etc { margin-top: 16px; background: #fff; color: #111; border: 1px solid #999; padding: 12px 16px; }
   .daily-etc h3 { font-size: 16px; margin-bottom: 8px; }
   .daily-etc div { font-size: 15px; line-height: 1.7; }
