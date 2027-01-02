@@ -242,7 +242,7 @@
 
 <header>
   <div>
-    <h1>수영그랜드모텔 현황판 <span id="appVer" style="font-size:.55em;font-weight:600;opacity:.75">(ver 0.4.34)</span></h1>
+    <h1>수영그랜드모텔 현황판 <span id="appVer" style="font-size:.55em;font-weight:600;opacity:.75">(ver 0.4.35)</span></h1>
     <div class="sub">객실 카드를 누르면 수정</div>
   </div>
   <div class="spacer"></div>
@@ -615,7 +615,7 @@ async function loadDaily() {
         let v = String(c == null ? "" : c);
         if (j === 3 && i > 0) {
           if (isSum) v = "₩" + amtSum.toLocaleString("ko-KR");
-          else if (amounts[cells[2]]) v = "₩" + Number(amounts[cells[2]]).toLocaleString("ko-KR");
+          else if (cells[2] in amounts) v = "₩" + Number(amounts[cells[2]]).toLocaleString("ko-KR");
           else v = "";
         }
         return "<" + tag + cls + ">" + esc(v) + "</" + tag + ">";
@@ -1110,7 +1110,7 @@ async function fetchChannels() {
   }
 }
 setInterval(tick, 1000); tick(); render(); checkUpdate(); setInterval(checkUpdate, 600000);
-document.getElementById("appVer").textContent = "(ver 0.4.34)";
+document.getElementById("appVer").textContent = "(ver 0.4.35)";
 if (getPin()) { syncNow(false); startAutoSync(); }
 else setSyncStatus("PIN 설정 필요");
 </script>
