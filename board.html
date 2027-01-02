@@ -436,6 +436,11 @@ function statusPills(d, st) {
   return '<span class="status ' + st.cls + '">' + st.label + "</span>";
 }
 
+function fmtPhone(p) {
+  p = String(p || "").trim();
+  if (/^5\d{10}$/.test(p) || /^10\d{8}$/.test(p)) return "0" + p;
+  return p;
+}
 function fmtStayDate(iso) {
   if (!iso) return "";
   const d = new Date(iso + "T00:00:00");
@@ -501,7 +506,7 @@ function render() {
             <span class="badge ${r.type}">${r.type === "eco" ? "이코노미" : "스탠다드"}</span>
             <span class="status-stack">${yeonbakPill(d)}${statusPills(d, st)}</span></div>${isCleanNeed(r.no) ? '<div class="clean-badge">청소<br>필요</div>' : ""}
           <div class="guest">${d.name ? chanBadge(d) + esc(d.name) : "&nbsp;"}</div>
-          <div class="meta">${d.res ? "예약번호 " + esc(d.res) + "<br>" : ""}${d.phone ? esc(d.phone) + "<br>" : ""}${stayLines(d)}${d.doneAt ? "체크인 " + esc(d.doneAt) + "<br>" : ""}${stripCleanMarks(d.memo).replace(/\d+\s*박/g, "").replace(/\s+/g, " ").trim() ? '<span class="memo">' + esc(stripCleanMarks(d.memo).replace(/\d+\s*박/g, "").replace(/\s+/g, " ").trim()) + "</span>" : ""}</div>
+          <div class="meta">${d.res ? "예약번호 " + esc(d.res) + "<br>" : ""}${d.phone ? esc(fmtPhone(d.phone)) + "<br>" : ""}${stayLines(d)}${d.doneAt ? "체크인 " + esc(d.doneAt) + "<br>" : ""}${stripCleanMarks(d.memo).replace(/\d+\s*박/g, "").replace(/\s+/g, " ").trim() ? '<span class="memo">' + esc(stripCleanMarks(d.memo).replace(/\d+\s*박/g, "").replace(/\s+/g, " ").trim()) + "</span>" : ""}</div>
         </div>`;
       }).join("")}
     </div></section>`).join("");
