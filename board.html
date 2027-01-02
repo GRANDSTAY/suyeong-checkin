@@ -235,7 +235,7 @@
 
 <header>
   <div>
-    <h1>수영그랜드모텔 현황판 <span id="appVer" style="font-size:.55em;font-weight:600;opacity:.75">(ver 0.4.32)</span></h1>
+    <h1>수영그랜드모텔 현황판 <span id="appVer" style="font-size:.55em;font-weight:600;opacity:.75">(ver 0.4.33)</span></h1>
     <div class="sub">객실 카드를 누르면 수정</div>
   </div>
   <div class="spacer"></div>
@@ -579,11 +579,18 @@ async function loadDaily() {
   st.textContent = "불러오는 중…";
   try {
     const resp = await jsonp(BACKEND + "?action=daily&pin=" + encodeURIComponent(pin) + "&date=" + dailyDateStr());
+    let amounts = {};
+    try {
+      const ar = await jsonp(BACKEND + "?action=dailyAmounts&pin=" + encodeURIComponent(pin) + "&date=" + dailyDateStr());
+      if (ar && ar.ok) amounts = ar.amounts || {};
+    } catch (e) {}
     if (!resp.ok) { st.textContent = resp.error || "불러오기 실패"; return; }
     st.textContent = "";
     document.getElementById("dailyDate").textContent = resp.date || dailyDateStr();
     const rows = resp.rows || [];
     let html = "";
+    let amtSum = 0;
+    rows.forEach(r => { const n = amounts[(r || [])[2]]; if (n) amtSum += Number(n); });
     rows.forEach((r, i) => {
       const cells = (r || []).concat(["","","","","","",""]).slice(0, 7);
       const isSum = cells.some(c => String(c).trim() === "합계");
@@ -599,15 +606,21 @@ async function loadDaily() {
         const tag = i === 0 ? "th" : "td";
         const cls = ' class="' + (j === 3 ? "amt" : "") + (isMulti && j >= 2 && j <= 5 ? " hl" : "") + '"';
         let v = String(c == null ? "" : c);
-        if (j === 3 && /^\d+$/.test(v.trim())) v = Number(v).toLocaleString("ko-KR");
+        if (j === 3 && i > 0) {
+          if (isSum) v = "₩" + amtSum.toLocaleString("ko-KR");
+          else if (amounts[cells[2]]) v = "₩" + Number(amounts[cells[2]]).toLocaleString("ko-KR");
+          else v = "";
+        }
         return "<" + tag + cls + ">" + esc(v) + "</" + tag + ">";
       }).join("") + "</tr>";
     });
     document.getElementById("dailyTable").innerHTML = html;
     const etc = (resp.etc || []).filter(x => String(x).trim());
-    document.getElementById("dailyEtc").innerHTML = etc.length
-      ? "<h3>기타 변경 사항</h3>" + etc.map(x => "<div>" + esc(String(x)) + "</div>").join("")
-      : "";
+    let extra = 0;
+    etc.forEach(x => { const m = String(x).match(/(-?[0-9,]+)\s*원\s*$/); if (m) extra += Number(m[1].replace(/,/g, "")); });
+    document.getElementById("dailyEtc").innerHTML =
+      (etc.length ? "<h3>기타 변경 사항</h3>" + etc.map(x => "<div>" + esc(String(x)) + "</div>").join("") : "")
+      + '<div style="margin-top:12px;font-weight:800;font-size:17px">총매출 ₩' + (amtSum + extra).toLocaleString("ko-KR") + " 원</div>";
   } catch (e) { st.textContent = "불러오기 실패"; }
 }
 function toggleFullscreen() {
@@ -1093,7 +1106,7 @@ async function fetchChannels() {
   }
 }
 setInterval(tick, 1000); tick(); render(); checkUpdate(); setInterval(checkUpdate, 600000);
-document.getElementById("appVer").textContent = "(ver 0.4.32)";
+document.getElementById("appVer").textContent = "(ver 0.4.33)";
 if (getPin()) { syncNow(false); startAutoSync(); }
 else setSyncStatus("PIN 설정 필요");
 </script>
