@@ -235,7 +235,7 @@
 
 <header>
   <div>
-    <h1>수영그랜드모텔 현황판 <span id="appVer" style="font-size:.55em;font-weight:600;opacity:.75">(ver 0.4.33)</span></h1>
+    <h1>수영그랜드모텔 현황판 <span id="appVer" style="font-size:.55em;font-weight:600;opacity:.75">(ver 0.4.34)</span></h1>
     <div class="sub">객실 카드를 누르면 수정</div>
   </div>
   <div class="spacer"></div>
@@ -544,7 +544,7 @@ function render() {
       }).join("")}
     </div></section>`).join("");
 
-  document.getElementById("boardBody").innerHTML = ROOMS.map(r => {
+  { const _bb=document.getElementById("boardBody"); if(_bb) _bb.innerHTML = ROOMS.map(r => {
     const d = data[r.no];
     const showGuest = ["booked", "done"].includes(d.status);
     const stateText = d.status === "done" ? "입실 완료" : d.status === "booked" ? "예약 확인" : "";
@@ -552,7 +552,7 @@ function render() {
       <td class="name">${showGuest ? esc(maskName(d.name)) : ""}</td>
       <td class="res">${showGuest ? esc(maskRes(d.res)) : ""}</td>
       <td class="state">${stateText}</td></tr>`;
-  }).join("");
+  }).join(""); }
 }
 
 function setMode(mode) {
@@ -650,10 +650,7 @@ function tick() {
   const mm = String(now.getMinutes()).padStart(2, "0");
   const ss = String(now.getSeconds()).padStart(2, "0");
   document.getElementById("clock").textContent = hh + ":" + mm + ":" + ss;
-  document.getElementById("boardClock").textContent = hh + ":" + mm;
   const days = ["일", "월", "화", "수", "목", "금", "토"];
-  document.getElementById("boardDate").textContent =
-    (now.getMonth() + 1) + "월 " + now.getDate() + "일 (" + days[now.getDay()] + ")";
 }
 /* ===== 구글시트 명단 동기화 (셀프체크인 백엔드 adminData) ===== */
 const BACKEND = "https://script.google.com/macros/s/AKfycbwh8Wgs-jsjYuLPe-1Abe4IOXErSvNz7Em0ffA9eDeMyscoxkp2WSNoROZpZB_hjeuw/exec";
@@ -1106,7 +1103,7 @@ async function fetchChannels() {
   }
 }
 setInterval(tick, 1000); tick(); render(); checkUpdate(); setInterval(checkUpdate, 600000);
-document.getElementById("appVer").textContent = "(ver 0.4.33)";
+document.getElementById("appVer").textContent = "(ver 0.4.34)";
 if (getPin()) { syncNow(false); startAutoSync(); }
 else setSyncStatus("PIN 설정 필요");
 </script>
