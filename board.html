@@ -1092,8 +1092,8 @@ async function fetchChannels() {
     render();
   }
 }
-setInterval(tick, 1000); tick(); render(); checkUpdate();
-document.getElementById("appVer").textContent = "(ver 0.4.30)";
+setInterval(tick, 1000); tick(); render(); checkUpdate(); setInterval(checkUpdate, 600000);
+document.getElementById("appVer").textContent = "(ver 0.4.31)";
 if (getPin()) { syncNow(false); startAutoSync(); }
 else setSyncStatus("PIN 설정 필요");
 </script>
