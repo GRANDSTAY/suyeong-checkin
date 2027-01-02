@@ -436,6 +436,19 @@ function statusPills(d, st) {
   return '<span class="status ' + st.cls + '">' + st.label + "</span>";
 }
 
+function normDateStr(v) {
+  v = String(v || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 10);
+  const m = v.match(/(\d{1,2})월\s*(\d{1,2})일/);
+  if (m) {
+    const now = new Date();
+    let y = now.getFullYear();
+    if (Number(m[1]) === 12 && now.getMonth() === 0) y--;
+    if (Number(m[1]) === 1 && now.getMonth() === 11) y++;
+    return y + "-" + String(m[1]).padStart(2, "0") + "-" + String(m[2]).padStart(2, "0");
+  }
+  return "";
+}
 function fmtPhone(p) {
   p = String(p || "").trim();
   if (/^5\d{10}$/.test(p) || /^10\d{8}$/.test(p)) return "0" + p;
@@ -446,7 +459,7 @@ function fmtStayDate(iso) {
   const d = new Date(iso + "T00:00:00");
   if (isNaN(d)) return iso;
   const dow = ["일","월","화","수","목","금","토"][d.getDay()];
-  return String(d.getFullYear()).slice(2) + "년 " + (d.getMonth()+1) + "월 " + d.getDate() + "일(" + dow + ")";
+  return (d.getMonth()+1) + "월 " + d.getDate() + "일(" + dow + ")";
 }
 function stayLines(d) {
   if (!d.name || !d.out) return "";
@@ -462,10 +475,13 @@ function stayLines(d) {
     checkin = c.getFullYear() + "-" + String(c.getMonth()+1).padStart(2,"0") + "-" + String(c.getDate()).padStart(2,"0");
   }
   if (!nights) nights = 1;
+  const upgrade = (d.memo || "").includes("객실업그레이드") || (d.memo || "").includes("객실 업그레이드");
+  const etc = stripCleanMarks(d.memo).replace(/\d+\s*박/g, "").replace(/객실\s*업그레이드/g, "").replace(/연박중/g, "").replace(/\s+/g, " ").trim();
   const outCls = isOutToday(d) ? ' class="out-today"' : "";
-  return (checkin ? "입실일 " + fmtStayDate(checkin) + " 18:00<br>" : "")
-    + "<span" + outCls + ">퇴실일 " + fmtStayDate(d.out) + " 13:00</span><br>"
-    + (nights >= 2 ? "연박(" + nights + "박)" : "1박") + "<br>";
+  return (checkin ? "<b>입실일</b> " + fmtStayDate(checkin) + " 18:00<br>" : "")
+    + "<span" + outCls + "><b>퇴실일</b> " + fmtStayDate(d.out) + " 13:00</span><br>"
+    + "<b>숙박일수</b> " + nights + "박" + (upgrade ? "(객실 업그레이드)" : "") + "<br>"
+    + (etc ? "<b>기타사항</b> " + esc(etc) + "<br>" : "");
 }
 function isOutToday(d) {
   if (!d.out) return false;
@@ -506,7 +522,7 @@ function render() {
             <span class="badge ${r.type}">${r.type === "eco" ? "이코노미" : "스탠다드"}</span>
             <span class="status-stack">${yeonbakPill(d)}${statusPills(d, st)}</span></div>${isCleanNeed(r.no) ? '<div class="clean-badge">청소<br>필요</div>' : ""}
           <div class="guest">${d.name ? chanBadge(d) + esc(d.name) : "&nbsp;"}</div>
-          <div class="meta">${d.res ? "예약번호 " + esc(d.res) + "<br>" : ""}${d.phone ? esc(fmtPhone(d.phone)) + "<br>" : ""}${stayLines(d)}${d.doneAt ? "체크인 " + esc(d.doneAt) + "<br>" : ""}${stripCleanMarks(d.memo).replace(/\d+\s*박/g, "").replace(/\s+/g, " ").trim() ? '<span class="memo">' + esc(stripCleanMarks(d.memo).replace(/\d+\s*박/g, "").replace(/\s+/g, " ").trim()) + "</span>" : ""}</div>
+          <div class="meta">${d.res ? "<b>예약번호</b> " + esc(d.res) + "<br>" : ""}${stayLines(d)}</div>
         </div>`;
       }).join("")}
     </div></section>`).join("");
@@ -687,7 +703,7 @@ function applyBoard(resp) {
         outText = (nowD.getMonth() + 1) + "월 " + nowD.getDate() + "일";
       }
     }
-    next[no] = { name, res, out, outText, memo, phone, doneAt, clean: String(pick(it, ["clean", "객실상태"]) || "").trim(), nights: nights || 0, checkin: String(pick(it, ["checkin", "checkinDate", "입실날짜"]) || "").slice(0, 10), status: deriveStatus(name, res, memo, doneAt) };
+    next[no] = { name, res, out, outText, memo, phone, doneAt, clean: String(pick(it, ["clean", "객실상태"]) || "").trim(), nights: nights || 0, checkin: normDateStr(pick(it, ["checkin", "checkinDate", "입실날짜"])), status: deriveStatus(name, res, memo, doneAt) };
   });
   // 완료 목록: [{room, time}] 형태 (예약번호·이름 대조도 함께)
   const doneList = pick(resp, ["completed", "doneList", "checkins", "완료목록"]);
@@ -1014,7 +1030,7 @@ async function fetchChannels() {
   }
 }
 setInterval(tick, 1000); tick(); render(); checkUpdate();
-document.getElementById("appVer").textContent = "(ver 0.4.26)";
+document.getElementById("appVer").textContent = "(ver 0.4.27)";
 if (getPin()) { syncNow(false); startAutoSync(); }
 else setSyncStatus("PIN 설정 필요");
 </script>
