@@ -242,7 +242,7 @@
 
 <header>
   <div>
-    <h1>수영그랜드모텔 현황판 <span id="appVer" style="font-size:.55em;font-weight:600;opacity:.75">(ver 0.4.35)</span></h1>
+    <h1>수영그랜드모텔 현황판 <span id="appVer" style="font-size:.55em;font-weight:600;opacity:.75">(ver 0.4.36)</span></h1>
     <div class="sub">객실 카드를 누르면 수정</div>
   </div>
   <div class="spacer"></div>
@@ -807,6 +807,12 @@ function applyBoard(resp) {
     const no = parseInt(String(v && typeof v === "object" ? pick(v, ["room", "roomNo"]) : v), 10);
     if (next[no] && !next[no].name) { next[no].status = "toss"; next[no].memo = next[no].memo || "토스노출"; }
   });
+  if (marks.cleans && typeof marks.cleans === "object") {
+    Object.entries(marks.cleans).forEach(([no, clean]) => {
+      const d = next[Number(no)];
+      if (d && clean) d.clean = String(clean);
+    });
+  }
   if (marks.memos && typeof marks.memos === "object") {
     Object.entries(marks.memos).forEach(([no, memo]) => {
       const d = next[Number(no)];
@@ -1110,7 +1116,7 @@ async function fetchChannels() {
   }
 }
 setInterval(tick, 1000); tick(); render(); checkUpdate(); setInterval(checkUpdate, 600000);
-document.getElementById("appVer").textContent = "(ver 0.4.35)";
+document.getElementById("appVer").textContent = "(ver 0.4.36)";
 if (getPin()) { syncNow(false); startAutoSync(); }
 else setSyncStatus("PIN 설정 필요");
 </script>
