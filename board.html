@@ -207,6 +207,26 @@
   .status-stack { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
   .card .status.st-yeonbak { background: #7c3aed; color: #fff; }
   .out-today { color: #dc2626; font-weight: 800; }
+
+  #daily { display: none; padding: 16px 22px 26px; }
+  body.daily-mode #admin, body.daily-mode #calendar { display: none; }
+  body.daily-mode #daily { display: block; }
+  .daily-head { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+  .daily-head h2 { font-size: 22px; letter-spacing: 2px; }
+  .daily-head .d-date { font-size: 17px; font-weight: 700; color: #ffd166; }
+  table.daily { border-collapse: collapse; width: 100%; background: #fff; color: #111; }
+  table.daily th, table.daily td { border: 1px solid #999; padding: 6px 9px; font-size: 15px; }
+  table.daily th { background: #e8ecf3; }
+  table.daily td.amt { text-align: right; font-variant-numeric: tabular-nums; }
+  table.daily tr.sum td { font-weight: 800; background: #e8ecf3; }
+  .daily-etc { margin-top: 16px; background: #fff; color: #111; border: 1px solid #999; padding: 12px 16px; }
+  .daily-etc h3 { font-size: 16px; margin-bottom: 8px; }
+  .daily-etc div { font-size: 15px; line-height: 1.7; }
+  @media print {
+    header, #admin, #calendar, .daily-head button { display: none !important; }
+    #daily { display: block !important; padding: 0; }
+    body { background: #fff; }
+  }
 </style>
 </head>
 <body>
@@ -220,7 +240,7 @@
   <div class="clock" id="clock">--:--:--</div>
   <button id="btnAdmin" class="active" onclick="setMode('admin')">현황판</button>
   <button id="btnCal" onclick="setMode('cal')">예약현황판</button>
-  <button id="btnBoard" onclick="setMode('board')">전광판</button>
+  <button id="btnBoard" onclick="setMode('daily')">일일현황판</button>
   <button onclick="toggleFullscreen()">전체화면</button>
   <span id="syncStatus" style="font-size:13px;color:#93a1b8"></span>
   <button id="btnSync" class="primary" onclick="syncNow(true)">명단 동기화</button>
@@ -263,23 +283,18 @@
   </div>
 </div>
 
-<div id="board">
-  <div class="b-head">
-    <h1>수영그랜드모텔</h1>
-    <div class="b-date" id="boardDate"></div>
-    <div class="b-clock" id="boardClock">--:--</div>
-    <button class="b-back" onclick="setMode('admin')">← 현황판으로 돌아가기</button>
+<div id="daily">
+  <div class="daily-head">
+    <h2>일일현황판</h2>
+    <span class="d-date" id="dailyDate"></span>
+    <button onclick="moveDaily(-1)">◀ 전날</button>
+    <button onclick="moveDaily(1)">다음날 ▶</button>
+    <button class="primary" onclick="loadDaily()">새로고침</button>
+    <button onclick="window.print()">출력</button>
+    <span id="dailyStatus" style="color:#93a1b8;font-size:13px"></span>
   </div>
-  <table>
-    <thead><tr><th>객실</th><th>예약자명</th><th>예약번호(뒤 4자리)</th><th>상태</th></tr></thead>
-    <tbody id="boardBody"></tbody>
-  </table>
-  <div class="b-cctv">(CCTV 녹화중)</div>
-  <div class="b-key">
-    <div class="k1">객실 키는 객실 안 TV 선반 위에 있습니다</div>
-    <div class="k2">Your room key is on the TV shelf inside your room.</div>
-  </div>
-  <div class="b-etc">수건·생수 등 비품은 객실 안에 준비되어 있습니다 · 체크인 18:00 · 퇴실 다음 날 13:00 · 전 객실 금연</div>
+  <table class="daily" id="dailyTable"></table>
+  <div class="daily-etc" id="dailyEtc"></div>
 </div>
 
 <div id="pinOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.62);align-items:center;justify-content:center;z-index:11">
@@ -539,13 +554,51 @@ function render() {
 }
 
 function setMode(mode) {
-  document.body.classList.toggle("board-mode", mode === "board");
+  document.body.classList.toggle("daily-mode", mode === "daily");
   document.body.classList.toggle("cal-mode", mode === "cal");
   document.getElementById("btnAdmin").classList.toggle("active", mode === "admin");
   document.getElementById("btnCal").classList.toggle("active", mode === "cal");
-  document.getElementById("btnBoard").classList.toggle("active", mode === "board");
+  document.getElementById("btnBoard").classList.toggle("active", mode === "daily");
   render();
   if (mode === "cal") loadCalendar();
+  if (mode === "daily") loadDaily();
+}
+
+let dailyOffset = 0;
+function dailyDateStr() {
+  const t = new Date(); t.setDate(t.getDate() + dailyOffset);
+  return t.getFullYear() + "-" + String(t.getMonth()+1).padStart(2,"0") + "-" + String(t.getDate()).padStart(2,"0");
+}
+function moveDaily(n) { dailyOffset += n; loadDaily(); }
+async function loadDaily() {
+  const pin = localStorage.getItem("grand-pin") || "";
+  const st = document.getElementById("dailyStatus");
+  if (!pin) { st.textContent = "PIN 설정이 필요합니다"; return; }
+  st.textContent = "불러오는 중…";
+  try {
+    const resp = await jsonp(BACKEND + "?action=daily&pin=" + encodeURIComponent(pin) + "&date=" + dailyDateStr());
+    if (!resp.ok) { st.textContent = resp.error || "불러오기 실패"; return; }
+    st.textContent = "";
+    document.getElementById("dailyDate").textContent = resp.date || dailyDateStr();
+    const rows = resp.rows || [];
+    let html = "";
+    rows.forEach((r, i) => {
+      const cells = (r || []).concat(["","","","","","",""]).slice(0, 7);
+      const isSum = cells.some(c => String(c).trim() === "합계");
+      html += "<tr" + (isSum ? ' class="sum"' : "") + ">" + cells.map((c, j) => {
+        const tag = i === 0 ? "th" : "td";
+        const cls = j === 3 ? ' class="amt"' : "";
+        let v = String(c == null ? "" : c);
+        if (j === 3 && /^\d+$/.test(v.trim())) v = Number(v).toLocaleString("ko-KR");
+        return "<" + tag + cls + ">" + esc(v) + "</" + tag + ">";
+      }).join("") + "</tr>";
+    });
+    document.getElementById("dailyTable").innerHTML = html;
+    const etc = (resp.etc || []).filter(x => String(x).trim());
+    document.getElementById("dailyEtc").innerHTML = etc.length
+      ? "<h3>기타 변경 사항</h3>" + etc.map(x => "<div>" + esc(String(x)) + "</div>").join("")
+      : "";
+  } catch (e) { st.textContent = "불러오기 실패"; }
 }
 function toggleFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen();
@@ -1030,7 +1083,7 @@ async function fetchChannels() {
   }
 }
 setInterval(tick, 1000); tick(); render(); checkUpdate();
-document.getElementById("appVer").textContent = "(ver 0.4.27)";
+document.getElementById("appVer").textContent = "(ver 0.4.28)";
 if (getPin()) { syncNow(false); startAutoSync(); }
 else setSyncStatus("PIN 설정 필요");
 </script>
