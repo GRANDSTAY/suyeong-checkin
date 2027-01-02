@@ -212,7 +212,8 @@
   body.daily-mode #admin, body.daily-mode #calendar { display: none; }
   body.daily-mode #daily { display: block; }
   .daily-head { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
-  .daily-head h2 { font-size: 22px; letter-spacing: 2px; }
+  .daily-head h2 { font-size: 22px; letter-spacing: 2px; white-space: nowrap; }
+  .daily-head button { white-space: nowrap; }
   .daily-head .d-date { font-size: 17px; font-weight: 700; color: #ffd166; }
   table.daily { border-collapse: collapse; width: 100%; background: #fff; color: #111; }
   table.daily th, table.daily td { border: 1px solid #999; padding: 6px 9px; font-size: 15px; }
@@ -1083,7 +1084,7 @@ async function fetchChannels() {
   }
 }
 setInterval(tick, 1000); tick(); render(); checkUpdate();
-document.getElementById("appVer").textContent = "(ver 0.4.28)";
+document.getElementById("appVer").textContent = "(ver 0.4.29)";
 if (getPin()) { syncNow(false); startAutoSync(); }
 else setSyncStatus("PIN 설정 필요");
 </script>
