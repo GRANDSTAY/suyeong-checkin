@@ -235,7 +235,7 @@
 
 <header>
   <div>
-    <h1>수영그랜드모텔 현황판 <span id="appVer" style="font-size:.55em;font-weight:600;opacity:.75"></span></h1>
+    <h1>수영그랜드모텔 현황판 <span id="appVer" style="font-size:.55em;font-weight:600;opacity:.75">(ver 0.4.32)</span></h1>
     <div class="sub">객실 카드를 누르면 수정</div>
   </div>
   <div class="spacer"></div>
@@ -1093,7 +1093,7 @@ async function fetchChannels() {
   }
 }
 setInterval(tick, 1000); tick(); render(); checkUpdate(); setInterval(checkUpdate, 600000);
-document.getElementById("appVer").textContent = "(ver 0.4.31)";
+document.getElementById("appVer").textContent = "(ver 0.4.32)";
 if (getPin()) { syncNow(false); startAutoSync(); }
 else setSyncStatus("PIN 설정 필요");
 </script>
